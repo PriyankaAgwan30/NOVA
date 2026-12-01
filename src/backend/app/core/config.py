@@ -1,18 +1,29 @@
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "Nova"
     environment: str = "development"
-    debug: bool = True
+    debug: bool = False
     log_level: str = "INFO"
-    backend_host: str = "0.0.0.0"
+
+    # Local backend
+    backend_host: str = "127.0.0.1"
     backend_port: int = 8000
+
+    # Local language model
     ollama_url: str = "http://127.0.0.1:11434"
     model_name: str = "phi3:mini"
     temperature: float = 0.2
     max_tokens: int = 512
+    context_window: int = 4096
     timeout: int = 120
+
+    # Conversation configuration
+    max_history_messages: int = 8
+
+    # Voice configuration
     whisper_model: str = "tiny"
     piper_voice: str = "en_US-lessac-medium"
     speech_rate: float = 1.0

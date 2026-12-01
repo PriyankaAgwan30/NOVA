@@ -1,6 +1,29 @@
-export default function ModelSelector({ value, onChange, options = [] }) {
+
+export default function ModelSelector({
+  value,
+  onChange,
+  options = [],
+  disabled = false,
+}) {
   return (
-    <select value={value} onChange={onChange} style={{ background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: '8px', padding: '0.45rem 0.7rem' }}>
+    <select
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      aria-label="Select local AI model"
+      style={{
+        background: '#111827',
+        color: '#f9fafb',
+        border: '1px solid #374151',
+        borderRadius: '8px',
+        padding: '0.45rem 0.7rem',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+      }}
+    >
+      {options.length === 0 && (
+        <option value="">No models available</option>
+      )}
+
       {options.map((option) => (
         <option key={option} value={option}>
           {option}

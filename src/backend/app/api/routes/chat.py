@@ -1,71 +1,187 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from httpx import ConnectError, HTTPStatusError
+import httpx
 
+from app.core.config import settings
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.llm.llm_service import LLMService
-from app.services.memory.memory_service import MemoryService
+
 
 router = APIRouter()
 
 
+SYSTEM_PROMPT = """
+You are Nova, a helpful local AI assistant.
+
+Provide clear, accurate and concise answers.
+Use the conversation history to understand follow-up questions.
+If you do not know something, say so.
+Do not invent information.
+Do not claim to have accessed files or performed actions
+unless those capabilities are actually available.
+"""
+
+
+# Dependency injection
 def get_llm_service() -> LLMService:
     return LLMService()
 
 
-@router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest, service: LLMService = Depends(get_llm_service), memory_service: MemoryService = Depends(lambda: MemoryService())):
-    context_block = memory_service.build_context(request.message, limit=3)
-    prompt = request.message
-    if context_block:
-        prompt = f"Relevant memories:\n{context_block}\n\nUser message: {request.message}"
+# Validate selected model
+async def validate_model(
+    request: ChatRequest,
+    service: LLMService,
+) -> str:
 
-    try:
-        response_text = await service.generate_response(prompt)
-    except ConnectError:
-        response_text = (
-            "I’m running in offline mode right now. "
-            f"You said: {request.message}. I can still help with simple replies and keep the conversation going."
+    selected_model = request.model or settings.model_name
+    available_models = await service.list_models()
+
+    if selected_model not in available_models:
+        raise HTTPException(
+            status_code=400,
+            detail="Selected model is not installed locally.",
         )
-    except HTTPStatusError:
-        response_text = "The selected model is unavailable. I’m switching to a simple offline reply."
-    except Exception as exc:
-        response_text = f"I hit a local issue: {exc}. I can still continue the conversation in a simple way."
 
-    extracted_memories = memory_service.extract_from_message(request.message, memory_type="profile")
-    for memory in extracted_memories:
-        memory_service.create_memory({
-            "text": memory["text"],
-            "category": memory.get("category", "profile"),
-            "importance": memory.get("importance", 50),
-            "confidence": memory.get("confidence", 0.8),
-            "source": memory.get("source", "conversation"),
-            "profile": True,
-            "sensitive": memory.get("sensitive", False),
-            "metadata": memory.get("metadata", {}),
+    return selected_model
+
+
+# Prepare conversation context
+def build_messages(request: ChatRequest) -> list[dict]:
+
+    messages = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT.strip(),
+        }
+    ]
+
+    history = request.history[
+        -settings.max_history_messages:
+    ]
+
+    for item in history:
+        messages.append({
+            "role": item.role,
+            "content": item.content,
         })
 
-    return ChatResponse(success=True, response=response_text, model=service.provider.model_name)
+    messages.append({
+        "role": "user",
+        "content": request.message,
+    })
+
+    return messages
 
 
-@router.get("/models")
-async def models(service: LLMService = Depends(get_llm_service)):
+# Convert local model errors into API errors
+def handle_model_error(exc: Exception) -> HTTPException:
+
+    if isinstance(exc, httpx.ConnectError):
+        return HTTPException(
+            status_code=503,
+            detail="Local Ollama server is unavailable.",
+        )
+
+    if isinstance(exc, httpx.TimeoutException):
+        return HTTPException(
+            status_code=504,
+            detail="Local model response timed out.",
+        )
+
+    if isinstance(exc, httpx.HTTPStatusError):
+        return HTTPException(
+            status_code=502,
+            detail="Local model could not process the request.",
+        )
+
+    return HTTPException(
+        status_code=500,
+        detail="An unexpected local processing error occurred.",
+    )
+
+
+# Main conversational chat endpoint
+@router.post("/chat", response_model=ChatResponse)
+async def chat(
+    request: ChatRequest,
+    service: LLMService = Depends(get_llm_service),
+):
+
     try:
-        models = await service.list_models()
-    except ConnectError as exc:
-        raise HTTPException(status_code=503, detail="Ollama is Offline") from exc
+        selected_model = await validate_model(
+            request,
+            service,
+        )
+
+        messages = build_messages(request)
+
+        response_text = await service.chat_response(
+            messages,
+            model=selected_model,
+        )
+
+        return ChatResponse(
+            success=True,
+            response=response_text,
+            model=selected_model,
+        )
+
+    except HTTPException:
+        raise
+
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-    return models
+        raise handle_model_error(exc) from exc
 
 
+# Available local models
+@router.get("/models")
+async def models(
+    service: LLMService = Depends(get_llm_service),
+):
+
+    try:
+        return await service.list_models()
+
+    except Exception as exc:
+        raise handle_model_error(exc) from exc
+
+
+# Existing streaming endpoint
 @router.post("/chat/stream")
-async def chat_stream(request: ChatRequest, service: LLMService = Depends(get_llm_service)):
+async def chat_stream(
+    request: ChatRequest,
+    service: LLMService = Depends(get_llm_service),
+):
+
+    if request.history or (
+        request.model and request.model != settings.model_name
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Use /chat for conversation history or model selection.",
+        )
+
+    try:
+        await validate_model(request, service)
+
+    except HTTPException:
+        raise
+
+    except Exception as exc:
+        raise handle_model_error(exc) from exc
+
     async def event_stream():
         try:
-            async for chunk in service.stream_response(request.message):
+            async for chunk in service.stream_response(
+                request.message
+            ):
                 yield chunk
-        except Exception as exc:
-            yield f"\n[error] {exc}"
 
-    return StreamingResponse(event_stream(), media_type="text/plain")
+        except Exception:
+            yield "\n[error] Local generation failed."
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/plain",
+    )

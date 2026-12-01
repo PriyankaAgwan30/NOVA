@@ -1,55 +1,158 @@
-import asyncio
+
 import json
-from typing import AsyncGenerator, List
+from typing import AsyncGenerator, List, Optional
+from urllib.parse import urlparse
 
 import httpx
 
 
 class OllamaProvider:
-    def __init__(self, base_url: str, model_name: str, temperature: float, max_tokens: int, timeout: int):
-        self.base_url = base_url.rstrip('/')
+
+    def __init__(
+        self,
+        base_url: str,
+        model_name: str,
+        temperature: float,
+        max_tokens: int,
+        timeout: int,
+        context_window: int = 4096,
+    ):
+        self.base_url = base_url.rstrip("/")
         self.model_name = model_name
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.timeout = timeout
-        self._client = httpx.AsyncClient(timeout=timeout)
+        self.context_window = context_window
 
-    async def generate(self, message: str) -> str:
-        payload = {
-            "model": self.model_name,
-            "prompt": message,
-            "stream": False,
+        parsed_url = urlparse(self.base_url)
+
+        if (
+            parsed_url.scheme != "http"
+            or parsed_url.hostname not in ("127.0.0.1", "localhost", "::1")
+            or parsed_url.username
+            or parsed_url.password
+        ):
+            raise ValueError("Nova requires a local Ollama server.")
+
+    def _client(self):
+        return httpx.AsyncClient(
+            timeout=self.timeout,
+            trust_env=False,
+            follow_redirects=False,
+        )
+
+    def _options(self):
+        return {
             "temperature": self.temperature,
             "num_predict": self.max_tokens,
+            "num_ctx": self.context_window,
         }
-        response = await self._client.post(f"{self.base_url}/api/generate", json=payload)
-        response.raise_for_status()
-        data = response.json()
-        return data.get("response", "")
 
-    async def stream(self, message: str) -> AsyncGenerator[str, None]:
+    async def generate(
+        self,
+        message: str,
+        model: Optional[str] = None,
+    ) -> str:
+
+        payload = {
+            "model": model or self.model_name,
+            "prompt": message,
+            "stream": False,
+            "options": self._options(),
+            "keep_alive": "10m",
+        }
+
+        async with self._client() as client:
+            response = await client.post(
+                f"{self.base_url}/api/generate",
+                json=payload,
+            )
+            response.raise_for_status()
+            data = response.json()
+
+        result = data.get("response", "").strip()
+
+        if not result:
+            raise RuntimeError("The local model returned an empty response.")
+
+        return result
+
+    async def chat(
+        self,
+        messages: List[dict],
+        model: Optional[str] = None,
+    ) -> str:
+
+        payload = {
+            "model": model or self.model_name,
+            "messages": messages,
+            "stream": False,
+            "options": self._options(),
+            "keep_alive": "10m",
+        }
+
+        async with self._client() as client:
+            response = await client.post(
+                f"{self.base_url}/api/chat",
+                json=payload,
+            )
+            response.raise_for_status()
+            data = response.json()
+
+        result = data.get("message", {}).get("content", "").strip()
+
+        if not result:
+            raise RuntimeError("The local model returned an empty response.")
+
+        return result
+
+    async def stream(
+        self,
+        message: str,
+    ) -> AsyncGenerator[str, None]:
+
         payload = {
             "model": self.model_name,
             "prompt": message,
             "stream": True,
-            "temperature": self.temperature,
-            "num_predict": self.max_tokens,
+            "options": self._options(),
+            "keep_alive": "10m",
         }
-        async with self._client.stream("POST", f"{self.base_url}/api/generate", json=payload) as response:
-            response.raise_for_status()
-            async for line in response.aiter_lines():
-                if not line:
-                    continue
-                try:
+
+        async with self._client() as client:
+            async with client.stream(
+                "POST",
+                f"{self.base_url}/api/generate",
+                json=payload,
+            ) as response:
+
+                response.raise_for_status()
+
+                async for line in response.aiter_lines():
+                    if not line:
+                        continue
+
                     data = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                token = data.get("response", "")
-                if token:
-                    yield token
+
+                    if data.get("error"):
+                        raise RuntimeError("Local model generation failed.")
+
+                    token = data.get("response", "")
+
+                    if token:
+                        yield token
 
     async def list_models(self) -> List[str]:
-        response = await self._client.get(f"{self.base_url}/api/tags")
-        response.raise_for_status()
-        data = response.json()
-        return [model.get("name", "") for model in data.get("models", []) if model.get("name")]
+
+        async with self._client() as client:
+            response = await client.get(
+                f"{self.base_url}/api/tags"
+            )
+            response.raise_for_status()
+            data = response.json()
+
+        return [
+            model["name"]
+            for model in data.get("models", [])
+            if model.get("name")
+        ]
