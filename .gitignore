@@ -1,0 +1,73 @@
+
+# Python environments
+.venv/
+.venv_backup/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node dependencies and build files
+node_modules/
+dist/
+build/
+.vite/
+
+# Environment configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Databases and local user data
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+chroma_nova/
+chroma_db/
+data/
+uploads/
+
+# AI model files
+*.gguf
+*.onnx
+*.safetensors
+*.pt
+*.pth
+*.bin
+models/
+
+# Logs and temporary files
+logs/
+*.log
+tmp/
+temp/
+*.backup
+*.baseline-backup
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Application packages
+*.dmg
+*.exe
+*.msi
+*.AppImage
+release/
