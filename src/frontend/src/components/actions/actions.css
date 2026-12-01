@@ -1,0 +1,200 @@
+
+.nova-actions {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 24px;
+  background: #030712;
+  color: #f9fafb;
+}
+
+.nova-actions * {
+  box-sizing: border-box;
+}
+
+.actions-header h1 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.actions-header p {
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+.actions-panel {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.actions-panel h3 {
+  margin-top: 0;
+}
+
+.actions-app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.actions-app {
+  background: #1f2937;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  color: white;
+  padding: 20px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions-app span {
+  font-size: 30px;
+  color: #60a5fa;
+}
+
+.actions-app small {
+  color: #9ca3af;
+}
+
+.actions-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.actions-form input {
+  flex: 1;
+  min-width: 0;
+  background: #030712;
+  color: white;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.nova-actions button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.nova-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.actions-primary,
+.actions-approve,
+.actions-cancel {
+  border: none;
+  padding: 12px 16px;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+}
+
+.actions-primary {
+  background: #2563eb;
+}
+
+.actions-approve {
+  background: #15803d;
+}
+
+.actions-cancel {
+  background: #374151;
+}
+
+.actions-confirmation {
+  padding: 20px;
+  margin-top: 20px;
+  border: 1px solid #ca8a04;
+  background: #422006;
+  border-radius: 12px;
+}
+
+.actions-confirmation h3 {
+  color: #fde68a;
+  margin-top: 0;
+}
+
+.actions-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.actions-result {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+.actions-result p {
+  margin-bottom: 0;
+}
+
+.actions-result.success {
+  background: #052e16;
+  border: 1px solid #166534;
+  color: #86efac;
+}
+
+.actions-result.blocked {
+  background: #450a0a;
+  border: 1px solid #991b1b;
+  color: #fecaca;
+}
+
+.actions-history {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.actions-history-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #374151;
+  font-size: 13px;
+}
+
+.actions-history-row strong {
+  flex: 1;
+  text-transform: capitalize;
+}
+
+.actions-history-row small {
+  color: #9ca3af;
+}
+
+.action-state {
+  color: #93c5fd;
+  text-transform: capitalize;
+}
+
+.action-state.executed {
+  color: #86efac;
+}
+
+.action-state.blocked,
+.action-state.failed {
+  color: #fca5a5;
+}
+
+.action-state.cancelled,
+.action-state.expired {
+  color: #fcd34d;
+}
+
+.actions-footer {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 12px;
+  padding: 20px;
+}

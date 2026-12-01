@@ -111,7 +111,7 @@ class TextChunker:
 
         return chunks
 
-    
+
     def chunk_document(
         self,
         document_id: str,

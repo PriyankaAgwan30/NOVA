@@ -21,6 +21,7 @@ from app.api.routes.documents import router as documents_router
 from app.core.config import settings
 from app.core.logging import logger
 from app.api.routes import rag
+from app.api.routes import actions
 
 app = FastAPI(
     title=settings.app_name,
@@ -103,6 +104,7 @@ app.include_router(speech_router)
 app.include_router(memory_router)
 app.include_router(documents_router)
 app.include_router(rag.router)
+app.include_router(actions.router)
 
 
 # Root endpoint

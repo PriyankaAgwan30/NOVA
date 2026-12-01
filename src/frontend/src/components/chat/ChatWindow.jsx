@@ -9,6 +9,7 @@ import MessageInput from './MessageInput';
 import ModelSelector from './ModelSelector';
 import TypingIndicator from './TypingIndicator';
 import DocumentsPage from '../../pages/DocumentsPage';
+import ActionsPage from '../../pages/ActionsPage';
 
 const DEFAULT_MODEL = 'phi3:mini';
 const MAX_HISTORY = 8;
@@ -319,6 +320,25 @@ export default function ChatWindow() {
             Documents
           </button>
 
+          <button
+            disabled={isGenerating}
+            onClick={() => setActivePage('actions')}
+            style={{
+              padding: '0.8rem',
+              borderRadius: '8px',
+              border: 'none',
+              textAlign: 'left',
+              color: '#f9fafb',
+              cursor: 'pointer',
+              background:
+                activePage === 'actions'
+                  ? '#1f2937'
+                  : 'transparent',
+            }}
+          >
+            Computer Control
+          </button>
+
           <div style={{ padding: '0.8rem', color: '#9ca3af' }}>
             Memory — Coming soon
           </div>
@@ -337,6 +357,10 @@ export default function ChatWindow() {
         {/* Documents workspace */}
         {activePage === 'documents' && (
           <DocumentsPage />
+        )}
+
+        {activePage === 'actions' && (
+          <ActionsPage />
         )}
 
         {/* Main chat area */}

@@ -29,7 +29,7 @@ class RAGService:
         "it", "its", "this", "that", "nova",
     }
 
-    
+
     SYSTEM_PROMPT = """
 You are Nova, a document question-answering assistant.
 
@@ -239,7 +239,7 @@ Answer: The project color is blue. [S1]
             if source["source_id"] in cited_ids
         ]
 
-    
+
     def extract_exact_answer(
         self,
         question: str,
@@ -345,7 +345,7 @@ Answer: The project color is blue. [S1]
             "generation_time_ms": 0.0,
         }
 
-        
+
         if not sources:
             return result
 
