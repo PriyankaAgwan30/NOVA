@@ -1,4 +1,12 @@
 
+import os
+
+# Privacy-first runtime configuration
+os.environ["ANONYMIZED_TELEMETRY"] = "False"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,15 +17,15 @@ from app.api.routes.health import router as health_router
 from app.api.routes.hello import router as hello_router
 from app.api.routes.memory import router as memory_router
 from app.api.routes.speech import router as speech_router
+from app.api.routes.documents import router as documents_router
 from app.core.config import settings
 from app.core.logging import logger
-
+from app.api.routes import rag
 
 app = FastAPI(
     title=settings.app_name,
     debug=settings.debug,
 )
-
 
 # CORS configuration
 app.add_middleware(
@@ -93,6 +101,8 @@ app.include_router(hello_router)
 app.include_router(chat_router)
 app.include_router(speech_router)
 app.include_router(memory_router)
+app.include_router(documents_router)
+app.include_router(rag.router)
 
 
 # Root endpoint

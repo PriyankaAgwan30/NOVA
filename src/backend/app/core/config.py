@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +30,26 @@ class Settings(BaseSettings):
     piper_voice: str = "en_US-lessac-medium"
     speech_rate: float = 1.0
     speech_volume: float = 1.0
+
+    # Local RAG configuration
+    rag_data_dir: Path = (
+        Path.home()
+        / "Library"
+        / "Application Support"
+        / "Nova-Demo"
+    )
+
+    @property
+    def documents_dir(self) -> Path:
+        return self.rag_data_dir / "documents"
+
+    @property
+    def vectors_dir(self) -> Path:
+        return self.rag_data_dir / "vectors"
+
+    @property
+    def embedding_models_dir(self) -> Path:
+        return self.rag_data_dir / "models"
 
     model_config = SettingsConfigDict(
         env_file=(".env.development", ".env.production"),

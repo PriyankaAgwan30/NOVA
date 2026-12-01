@@ -15,14 +15,24 @@ class SemanticMemory:
         os.makedirs(self.persist_directory, exist_ok=True)
         try:
             from chromadb import PersistentClient
+            from chromadb.config import Settings as ChromaSettings
         except Exception:
             self._client = None
             self._collection = None
             return
 
         try:
-            self._client = PersistentClient(path=self.persist_directory)
-            self._collection = self._client.get_or_create_collection(name="nova_memories")
+            self._client = PersistentClient(
+                path=self.persist_directory,
+                settings=ChromaSettings(
+                    anonymized_telemetry=False,
+                ),
+            )
+
+            self._collection = self._client.get_or_create_collection(
+                name="nova_memories",
+                embedding_function=None,
+            )
         except Exception:
             self._client = None
             self._collection = None

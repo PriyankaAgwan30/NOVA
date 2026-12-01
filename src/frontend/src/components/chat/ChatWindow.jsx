@@ -8,12 +8,14 @@ import MessageBubble from './MessageBubble';
 import MessageInput from './MessageInput';
 import ModelSelector from './ModelSelector';
 import TypingIndicator from './TypingIndicator';
+import DocumentsPage from '../../pages/DocumentsPage';
 
 const DEFAULT_MODEL = 'phi3:mini';
 const MAX_HISTORY = 8;
 const MAX_MESSAGE_LENGTH = 4000;
 
 export default function ChatWindow() {
+  const [activePage, setActivePage] = useState('chat');
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [models, setModels] = useState([]);
@@ -261,7 +263,10 @@ export default function ChatWindow() {
           }}
         >
           <button
-            onClick={startNewChat}
+            onClick={() => {
+              startNewChat();
+              setActivePage('chat');
+            }}
             disabled={isGenerating}
             style={{
               padding: '0.8rem',
@@ -276,19 +281,43 @@ export default function ChatWindow() {
             + New Chat
           </button>
 
-          <div
+          <button
+            disabled={isGenerating}
+            onClick={() => setActivePage('chat')}
             style={{
               padding: '0.8rem',
               borderRadius: '8px',
-              background: '#1f2937',
+              border: 'none',
+              textAlign: 'left',
+              color: '#f9fafb',
+              cursor: 'pointer',
+              background:
+                activePage === 'chat'
+                  ? '#1f2937'
+                  : 'transparent',
             }}
           >
             Chat
-          </div>
+          </button>
 
-          <div style={{ padding: '0.8rem', color: '#9ca3af' }}>
-            Documents — Coming soon
-          </div>
+          <button
+            disabled={isGenerating}
+            onClick={() => setActivePage('documents')}
+            style={{
+              padding: '0.8rem',
+              borderRadius: '8px',
+              border: 'none',
+              textAlign: 'left',
+              color: '#f9fafb',
+              cursor: 'pointer',
+              background:
+                activePage === 'documents'
+                  ? '#1f2937'
+                  : 'transparent',
+            }}
+          >
+            Documents
+          </button>
 
           <div style={{ padding: '0.8rem', color: '#9ca3af' }}>
             Memory — Coming soon
@@ -305,12 +334,18 @@ export default function ChatWindow() {
           </div>
         </aside>
 
+        {/* Documents workspace */}
+        {activePage === 'documents' && (
+          <DocumentsPage />
+        )}
+
         {/* Main chat area */}
         <main
           style={{
             flex: 1,
             minWidth: 0,
-            display: 'flex',
+            display:
+              activePage === 'chat' ? 'flex' : 'none',
             flexDirection: 'column',
           }}
         >

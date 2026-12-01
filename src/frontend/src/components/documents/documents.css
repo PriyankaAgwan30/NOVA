@@ -1,0 +1,423 @@
+
+.nova-documents {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #030712;
+  color: #f9fafb;
+}
+
+.nova-documents * {
+  box-sizing: border-box;
+}
+
+.nova-documents h1,
+.nova-documents h2,
+.nova-documents h3,
+.nova-documents h4 {
+  margin-top: 0;
+}
+
+.nova-documents button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.nova-documents button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nova-doc-header {
+  padding: 20px;
+  border-bottom: 1px solid #374151;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.nova-doc-header h1 {
+  margin-bottom: 6px;
+  font-size: 24px;
+}
+
+.nova-doc-header p {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+.nova-doc-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.nova-doc-sidebar {
+  width: 300px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border-right: 1px solid #374151;
+  background: #0b1120;
+}
+
+.nova-upload {
+  padding: 20px 12px;
+  border: 1px dashed #475569;
+  border-radius: 12px;
+  text-align: center;
+  background: #111827;
+}
+
+.nova-upload-icon {
+  font-size: 28px;
+  color: #60a5fa;
+  margin-bottom: 10px;
+}
+
+.nova-upload h3 {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+.nova-upload p,
+.nova-upload small {
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.nova-upload small {
+  display: block;
+  margin-top: 12px;
+}
+
+.nova-primary,
+.nova-secondary {
+  padding: 11px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #fff;
+}
+
+.nova-primary {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.nova-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.nova-secondary {
+  background: #1f2937;
+  border: 1px solid #374151;
+}
+
+.nova-library {
+  margin-top: 24px;
+}
+
+.nova-library h3 {
+  font-size: 14px;
+  color: #d1d5db;
+}
+
+.nova-document-item {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.nova-document-item.selected {
+  background: #172554;
+  border-color: #3b82f6;
+}
+
+.nova-document-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #f9fafb;
+  text-align: left;
+  padding: 12px;
+  border: none;
+}
+
+.nova-document-select strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.nova-document-select span {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.nova-status {
+  display: inline-block;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  text-transform: capitalize;
+}
+
+.nova-status.indexed {
+  color: #86efac;
+  background: #14532d;
+}
+
+.nova-status.processed {
+  color: #fde68a;
+  background: #713f12;
+}
+
+.nova-status.failed {
+  color: #fca5a5;
+  background: #450a0a;
+}
+
+.nova-delete {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  padding: 10px;
+  font-size: 20px;
+}
+
+.nova-delete:hover:not(:disabled) {
+  color: #f87171;
+}
+
+.nova-qa {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.nova-qa-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #374151;
+}
+
+.nova-qa-header h3 {
+  margin-bottom: 6px;
+}
+
+.nova-qa-header p {
+  margin: 6px 0 10px;
+  color: #9ca3af;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.nova-answers {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.nova-empty {
+  margin: 60px auto;
+  max-width: 460px;
+  text-align: center;
+  color: #9ca3af;
+}
+
+.nova-empty h2 {
+  color: #e5e7eb;
+  font-size: 22px;
+}
+
+.nova-empty p {
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.nova-answer-group {
+  margin-bottom: 24px;
+}
+
+.nova-question {
+  background: #1d4ed8;
+  border-radius: 12px 12px 2px 12px;
+  padding: 12px 16px;
+  margin-left: auto;
+  margin-bottom: 12px;
+  width: fit-content;
+  max-width: 85%;
+  overflow-wrap: anywhere;
+}
+
+.nova-answer {
+  padding: 18px;
+  border: 1px solid #374151;
+  background: #111827;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.nova-answer > strong {
+  color: #93c5fd;
+}
+
+.nova-answer p {
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.nova-answer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.nova-sources {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #374151;
+}
+
+.nova-sources h4 {
+  font-size: 13px;
+  color: #d1d5db;
+  margin-bottom: 10px;
+}
+
+.nova-citation {
+  border: 1px solid #374151;
+  border-radius: 8px;
+  background: #030712;
+  margin-top: 8px;
+}
+
+.nova-citation summary {
+  cursor: pointer;
+  padding: 12px;
+  font-size: 12px;
+}
+
+.nova-citation summary span,
+.nova-citation summary strong {
+  margin-right: 10px;
+}
+
+.nova-source-id {
+  color: #93c5fd;
+  background: #172554;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+
+.nova-source-content {
+  padding: 12px;
+  border-top: 1px solid #374151;
+  font-size: 13px;
+}
+
+.nova-source-content p {
+  color: #d1d5db;
+}
+
+.nova-question-form {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px;
+  border-top: 1px solid #374151;
+}
+
+.nova-question-form textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  max-height: 160px;
+  padding: 12px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #111827;
+  color: #f9fafb;
+  font: inherit;
+  font-size: 14px;
+}
+
+.nova-question-form textarea:focus {
+  outline: 2px solid #2563eb;
+}
+
+.nova-doc-footer {
+  padding: 0 16px 12px;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.nova-muted {
+  color: #9ca3af;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.nova-error,
+.nova-success {
+  margin: 10px 16px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.nova-error {
+  background: #450a0a;
+  color: #fecaca;
+  border: 1px solid #991b1b;
+}
+
+.nova-success {
+  background: #052e16;
+  color: #86efac;
+  border: 1px solid #166534;
+}
+
+.nova-thinking {
+  color: #93c5fd;
+  font-size: 14px;
+  padding: 12px;
+}
+
+@media (max-width: 1100px) {
+  .nova-doc-sidebar {
+    width: 230px;
+  }
+}
+
+@media (max-width: 800px) {
+  .nova-doc-layout {
+    flex-direction: column;
+  }
+
+  .nova-doc-sidebar {
+    width: 100%;
+    max-height: 220px;
+    border-right: none;
+    border-bottom: 1px solid #374151;
+  }
+}
