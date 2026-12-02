@@ -117,3 +117,9 @@ def root():
             "status": "ok",
         },
     }
+
+
+# Production desktop interface
+from app.core.desktop_ui import configure_desktop_ui
+
+configure_desktop_ui(app)

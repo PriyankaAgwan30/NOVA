@@ -1,17 +1,81 @@
 const { BrowserWindow } = require('electron');
+const path = require('path');
 
-function createWindow(options = {}) {
-  return new BrowserWindow({
-    width: 1200,
-    height: 800,
+const FRONTEND_URL = 'http://127.0.0.1:8000/desktop';
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 850,
+    minWidth: 900,
+    minHeight: 600,
+    title: 'NOVA - Local AI Assistant',
+    backgroundColor: '#111827',
+    show: false,
+    center: true,
     webPreferences: {
-      preload: require('path').join(__dirname, '../preload/preload.js'),
+      preload: path.join(
+        __dirname,
+        '../preload/preload.js'
+      ),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
     },
-    ...options,
   });
+
+  win.webContents.setWindowOpenHandler(() => ({
+    action: 'deny',
+  }));
+
+  win.webContents.on(
+    'will-navigate',
+    (event, url) => {
+      try {
+        if (
+          new URL(url).origin !==
+          new URL(FRONTEND_URL).origin
+        ) {
+          event.preventDefault();
+        }
+      } catch {
+        event.preventDefault();
+      }
+    }
+  );
+
+  win.webContents.on(
+    'will-redirect',
+    (event, url) => {
+      try {
+        if (
+          new URL(url).origin !==
+          new URL(FRONTEND_URL).origin
+        ) {
+          event.preventDefault();
+        }
+      } catch {
+        event.preventDefault();
+      }
+    }
+  );
+
+  win.once('ready-to-show', () => {
+    win.show();
+  });
+
+  win.loadURL(FRONTEND_URL).catch((error) => {
+    console.error(
+      'Unable to load NOVA frontend:',
+      error.message
+    );
+    win.show();
+  });
+
+  return win;
 }
 
 module.exports = { createWindow };

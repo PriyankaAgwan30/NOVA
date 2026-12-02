@@ -1,0 +1,19 @@
+{
+  "name": "nova-desktop",
+  "version": "1.0.0",
+  "description": "NOVA Local Privacy-First AI Assistant",
+  "main": "main/main.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "electron .",
+    "dev": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.6.0"
+  }
+}
