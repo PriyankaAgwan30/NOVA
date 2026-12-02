@@ -1,31 +1,81 @@
-import asyncio
-import math
-import struct
-import wave
-from io import BytesIO
+import sys
+import tempfile
+import re
+from pathlib import Path
+
+from app.core.config import settings
+from app.services.speech.process_runner import run_local_process
 
 
 class PiperProvider:
-    def __init__(self, voice_name: str = "en_US-lessac-medium", speech_rate: float = 1.0, speech_volume: float = 1.0):
+
+    def __init__(
+        self,
+        voice_name: str = "en_US-lessac-medium",
+        speech_rate: float = 1.0,
+        speech_volume: float = 1.0,
+    ):
+
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", voice_name):
+            raise ValueError("Invalid voice name.")
+
         self.voice_name = voice_name
-        self.speech_rate = speech_rate
-        self.speech_volume = speech_volume
+        self.speech_rate = max(0.5, min(speech_rate, 2.0))
+        self.speech_volume = max(0.0, min(speech_volume, 2.0))
+
+        self.model_path = (
+            settings.embedding_models_dir
+            / "piper"
+            / f"{voice_name}.onnx"
+        )
+
+        self.config_path = Path(
+            str(self.model_path) + ".json"
+        )
 
     async def synthesize(self, text: str) -> bytes:
-        await asyncio.sleep(0.1)
-        sample_rate = 16000
-        duration = min(1.0 + len(text) / 20.0, 2.0)
-        frequency = 440.0
-        amplitude = 12000
-        frame_count = int(duration * sample_rate)
 
-        buffer = BytesIO()
-        with wave.open(buffer, "wb") as wav_file:
-            wav_file.setnchannels(1)
-            wav_file.setsampwidth(2)
-            wav_file.setframerate(sample_rate)
-            for index in range(frame_count):
-                sample = int(amplitude * math.sin(2 * math.pi * frequency * index / sample_rate) * self.speech_volume)
-                wav_file.writeframesraw(struct.pack("<h", sample))
+        text = text.strip()
 
-        return buffer.getvalue()
+        if not text or len(text) > 8000:
+            raise ValueError("Invalid speech text.")
+
+        if not self.model_path.is_file():
+            raise FileNotFoundError(
+                "Local Piper voice is missing."
+            )
+
+        if not self.config_path.is_file():
+            raise FileNotFoundError(
+                "Piper voice configuration is missing."
+            )
+
+        with tempfile.TemporaryDirectory(
+            prefix="nova_tts_"
+        ) as directory:
+
+            output_path = Path(directory) / "speech.wav"
+
+            await run_local_process(
+                sys.executable,
+                "-m", "piper",
+                "--model", str(self.model_path),
+                "--config", str(self.config_path),
+                "--output-file", str(output_path),
+                "--length-scale", str(1.0 / self.speech_rate),
+                "--volume", str(self.speech_volume),
+                input_data=(text + "\n").encode("utf-8"),
+                timeout=120,
+            )
+
+            if not output_path.is_file():
+                raise RuntimeError(
+                    "Piper did not generate audio."
+                )
+
+            audio = output_path.read_bytes()
+
+            if not audio.startswith(b"RIFF"):
+                raise RuntimeError("Invalid generated audio.")
+
+            return audio

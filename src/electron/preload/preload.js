@@ -10,3 +10,15 @@ contextBridge.exposeInMainWorld(
     ping: () => ipcRenderer.invoke('nova:ping'),
   })
 );
+
+
+// Restricted microphone permission bridge
+require('electron').contextBridge.exposeInMainWorld(
+  'novaMicrophone',
+  Object.freeze({
+    requestPermission: () =>
+      require('electron').ipcRenderer.invoke(
+        'nova:request-microphone'
+      ),
+  })
+);

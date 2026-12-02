@@ -8,6 +8,7 @@ import MessageBubble from './MessageBubble';
 import MessageInput from './MessageInput';
 import ModelSelector from './ModelSelector';
 import TypingIndicator from './TypingIndicator';
+import VoiceControls from '../voice/VoiceControls';
 import DocumentsPage from '../../pages/DocumentsPage';
 import ActionsPage from '../../pages/ActionsPage';
 import SystemPage from '../../pages/SystemPage';
@@ -23,6 +24,7 @@ export default function ChatWindow() {
   const [selectedModel, setSelectedModel] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const [modelError, setModelError] = useState('');
 
   const { status: backendStatus } = useBackendStatus();
@@ -99,7 +101,7 @@ export default function ChatWindow() {
   const sendMessage = async () => {
     const userMessage = input.trim();
 
-    if (!userMessage || generatingRef.current) return;
+    if (!userMessage || generatingRef.current || voiceBusy) return;
 
     if (userMessage.length > MAX_MESSAGE_LENGTH) {
       setError('Message must not exceed 4000 characters.');
@@ -187,7 +189,7 @@ export default function ChatWindow() {
 
   // Reset current conversation
   const startNewChat = () => {
-    if (generatingRef.current) return;
+    if (generatingRef.current || voiceBusy) return;
 
     setMessages([]);
     setInput('');
@@ -275,7 +277,7 @@ export default function ChatWindow() {
               startNewChat();
               setActivePage('chat');
             }}
-            disabled={isGenerating}
+            disabled={isGenerating || voiceBusy}
             style={{
               padding: '0.8rem',
               borderRadius: '8px',
@@ -290,7 +292,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating}
+            disabled={isGenerating || voiceBusy}
             onClick={() => setActivePage('chat')}
             style={{
               padding: '0.8rem',
@@ -309,7 +311,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating}
+            disabled={isGenerating || voiceBusy}
             onClick={() => setActivePage('documents')}
             style={{
               padding: '0.8rem',
@@ -328,7 +330,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating}
+            disabled={isGenerating || voiceBusy}
             onClick={() => setActivePage('actions')}
             style={{
               padding: '0.8rem',
@@ -347,7 +349,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating}
+            disabled={isGenerating || voiceBusy}
             onClick={() => setActivePage('system')}
             style={{
               padding: '0.8rem',
@@ -417,7 +419,7 @@ export default function ChatWindow() {
             <ModelSelector
               value={selectedModel}
               options={models}
-              disabled={isGenerating || models.length === 0}
+              disabled={isGenerating || voiceBusy || models.length === 0}
               onChange={(event) =>
                 setSelectedModel(event.target.value)
               }
@@ -477,6 +479,28 @@ export default function ChatWindow() {
             </div>
           )}
 
+          <VoiceControls
+            disabled={
+              isGenerating ||
+              backendStatus !== 'online' ||
+              activePage !== 'chat'
+            }
+            onTranscript={(text) =>
+              setInput(previous =>
+                [previous, text]
+                  .filter(Boolean)
+                  .join(' ')
+                  .slice(0, MAX_MESSAGE_LENGTH)
+              )
+            }
+            lastResponse={
+              [...messages].reverse().find(
+                message => message.role === 'assistant'
+              )?.content || ''
+            }
+            onBusyChange={setVoiceBusy}
+          />
+
           <MessageInput
             value={input}
             onChange={(event) =>
@@ -485,6 +509,7 @@ export default function ChatWindow() {
             onSend={sendMessage}
             disabled={
               isGenerating ||
+              voiceBusy ||
               backendStatus !== 'online' ||
               !selectedModel
             }

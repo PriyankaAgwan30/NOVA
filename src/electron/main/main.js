@@ -1,4 +1,8 @@
 const {
+  registerMicrophonePermissions,
+} = require('../utils/microphoneManager');
+
+const {
   app,
   BrowserWindow,
   Menu,
@@ -79,15 +83,43 @@ function configureMenu() {
 
 async function initialize() {
   try {
-    session.defaultSession
-      .setPermissionRequestHandler(
-        (_contents, _permission, callback) => {
-          callback(false);
-        }
-      );
+    const trustedOrigin = 'http://127.0.0.1:8000';
 
-    session.defaultSession
-      .setPermissionCheckHandler(() => false);
+    const isTrusted = (url) => {
+      try {
+        return new URL(url).origin === trustedOrigin;
+      } catch {
+        return false;
+      }
+    };
+
+    session.defaultSession.setPermissionRequestHandler(
+      (contents, permission, callback, details) => {
+        const allowed =
+          permission === 'media' &&
+          isTrusted(contents.getURL()) &&
+          isTrusted(details.requestingUrl) &&
+          details.isMainFrame === true &&
+          Array.isArray(details.mediaTypes) &&
+          details.mediaTypes.length === 1 &&
+          details.mediaTypes[0] === 'audio';
+
+        callback(allowed);
+      }
+    );
+
+    session.defaultSession.setPermissionCheckHandler(
+      (contents, permission, requestingOrigin, details) => {
+        return (
+          permission === 'media' &&
+          !!contents &&
+          isTrusted(contents.getURL()) &&
+          isTrusted(requestingOrigin) &&
+          details.isMainFrame === true &&
+          details.mediaType === 'audio'
+        );
+      }
+    );
 
     session.defaultSession.webRequest
       .onBeforeRequest((details, callback) => {
@@ -107,6 +139,8 @@ async function initialize() {
           callback({ cancel: true });
         }
       });
+
+    registerMicrophonePermissions();
 
     configureMenu();
 

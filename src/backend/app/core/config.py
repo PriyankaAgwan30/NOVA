@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     max_history_messages: int = 8
 
     # Voice configuration
-    whisper_model: str = "tiny"
+    whisper_model: str = "small"
     piper_voice: str = "en_US-lessac-medium"
     speech_rate: float = 1.0
     speech_volume: float = 1.0
