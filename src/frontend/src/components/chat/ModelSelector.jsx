@@ -1,3 +1,7 @@
+const MODEL_LABELS = {
+  'phi3:mini': 'Fast — Phi-3 Mini (3.8B)',
+  'gemma4:latest': 'Balanced — Gemma 4 (8B)',
+};
 
 export default function ModelSelector({
   value,
@@ -26,7 +30,7 @@ export default function ModelSelector({
 
       {options.map((option) => (
         <option key={option} value={option}>
-          {option}
+          {MODEL_LABELS[option] || option}
         </option>
       ))}
     </select>

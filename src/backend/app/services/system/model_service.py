@@ -41,7 +41,7 @@ class ModelService:
             size_gib = size / GIB
 
             # Preliminary memory budget, not a measured requirement.
-            budget = ram * 0.50 if ram else 0
+            budget = ram * 0.65 if ram else 0
 
             remote = bool(
                 item.get("remote_host")

@@ -133,8 +133,8 @@ class HardwareService:
 
         elif ram < 32:
             edition = "Standard"
-            model = "phi3:mini"
-            model_range = "3-4B"
+            model = "gemma4:latest"
+            model_range = "7-8B"
 
         else:
             edition = "Pro"

@@ -62,6 +62,9 @@ class OllamaProvider:
             "keep_alive": "10m",
         }
 
+        if payload["model"].startswith("gemma4:"):
+            payload["think"] = False
+
         async with self._client() as client:
             response = await client.post(
                 f"{self.base_url}/api/generate",
@@ -91,6 +94,9 @@ class OllamaProvider:
             "keep_alive": "10m",
         }
 
+        if payload["model"].startswith("gemma4:"):
+            payload["think"] = False
+
         async with self._client() as client:
             response = await client.post(
                 f"{self.base_url}/api/chat",
@@ -118,6 +124,9 @@ class OllamaProvider:
             "options": self._options(),
             "keep_alive": "10m",
         }
+
+        if payload["model"].startswith("gemma4:"):
+            payload["think"] = False
 
         async with self._client() as client:
             async with client.stream(

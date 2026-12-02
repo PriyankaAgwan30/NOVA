@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     model_name: str = "phi3:mini"
     temperature: float = 0.2
-    max_tokens: int = 512
+    max_tokens: int = 1024
     context_window: int = 4096
     timeout: int = 120
 
