@@ -129,3 +129,9 @@ configure_desktop_ui(app)
 from app.api.routes.system import router as system_router
 
 app.include_router(system_router)
+
+
+# Persistent local conversation history
+from app.api.routes.conversations import router as conversations_router
+
+app.include_router(conversations_router)

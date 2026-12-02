@@ -1,0 +1,95 @@
+.conversation-history {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+  min-height: 160px;
+  border-top: 1px solid #374151;
+  padding-top: 14px;
+  font-size: 13px;
+}
+
+.conversation-heading {
+  font-weight: 600;
+  color: #d1d5db;
+}
+
+.conversation-setting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d1d5db;
+}
+
+.conversation-history input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: #030712;
+  color: #f9fafb;
+  border: 1px solid #374151;
+  border-radius: 7px;
+  padding: 9px;
+}
+
+.conversation-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.conversation-item {
+  padding: 8px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+}
+
+.conversation-item.selected {
+  background: #1e293b;
+  border-color: #3b82f6;
+}
+
+.conversation-history button {
+  background: transparent;
+  border: none;
+  color: #d1d5db;
+  cursor: pointer;
+  padding: 5px;
+  font-size: 12px;
+}
+
+.conversation-history button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.conversation-history .conversation-open {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  color: #f9fafb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.conversation-muted {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.conversation-history .conversation-delete,
+.conversation-error {
+  color: #fca5a5;
+}

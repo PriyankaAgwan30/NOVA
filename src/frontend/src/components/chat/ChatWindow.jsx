@@ -14,6 +14,8 @@ import ActionsPage from '../../pages/ActionsPage';
 import SystemPage from '../../pages/SystemPage';
 import MemoryPage from '../../pages/MemoryPage';
 import { memoryApi } from '../../services/memoryApi';
+import { conversationApi } from '../../services/conversationApi';
+import ConversationHistory from '../conversation/ConversationHistory';
 
 const MAX_HISTORY = 8;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -21,6 +23,12 @@ const MAX_MESSAGE_LENGTH = 4000;
 export default function ChatWindow() {
   const [activePage, setActivePage] = useState('chat');
   const [messages, setMessages] = useState([]);
+  const [conversationId, setConversationId] = useState(null);
+  const [historyEnabled, setHistoryEnabled] = useState(false);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyNotice, setHistoryNotice] = useState('');
+  const [detached, setDetached] = useState(false);
   const [input, setInput] = useState('');
   const [models, setModels] = useState([]);
   const [selectedModel, setSelectedModel] = useState('');
@@ -122,11 +130,59 @@ export default function ChatWindow() {
     }
   }
 
+  async function openConversation(id) {
+    if (
+      generatingRef.current ||
+      voiceBusy ||
+      memoryBusy ||
+      historyBusy
+    ) return;
+
+    setHistoryBusy(true);
+    setHistoryNotice('');
+
+    try {
+      const conversation = await conversationApi.get(id);
+
+      setConversationId(conversation.id);
+      setMessages(conversation.messages);
+      setInput('');
+      setError('');
+      setMemoryProposals([]);
+      setMemoryNotice('');
+      setDetached(false);
+
+      if (models.includes(conversation.model)) {
+        setSelectedModel(conversation.model);
+      } else {
+        setHistoryNotice(
+          'Previous model unavailable. Using the current local model.'
+        );
+      }
+
+      setActivePage('chat');
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
+  function handleConversationDeleted(id) {
+    if (id === null || id === conversationId) {
+      startNewChat();
+    }
+  }
+
   // Send message with conversation history
   const sendMessage = async () => {
     const userMessage = input.trim();
 
-    if (!userMessage || generatingRef.current || voiceBusy) return;
+    if (
+      !userMessage ||
+      generatingRef.current ||
+      voiceBusy ||
+      memoryBusy ||
+      historyBusy
+    ) return;
 
     if (userMessage.length > MAX_MESSAGE_LENGTH) {
       setError('Message must not exceed 4000 characters.');
@@ -148,6 +204,7 @@ export default function ChatWindow() {
     setError('');
 
     setMemoryNotice('');
+    setHistoryNotice('');
 
     const previousMessages = [...messages];
 
@@ -187,6 +244,34 @@ export default function ChatWindow() {
           memoriesUsed: response.data.memories_used || [],
         },
       ]);
+
+      if (historyEnabled && !detached) {
+        try {
+          const result = await conversationApi.saveTurn(
+            conversationId,
+            userMessage,
+            response.data.response,
+            response.data.model || selectedModel
+          );
+
+          if (result.saved) {
+            setConversationId(result.conversation.id);
+            setHistoryRefresh(previous => previous + 1);
+          } else {
+            setDetached(true);
+            setHistoryNotice(
+              'History is disabled. This chat is no longer being saved.'
+            );
+          }
+        } catch {
+          setDetached(true);
+          setHistoryNotice(
+            'Response generated, but saving failed. Start a new chat to resume saving.'
+          );
+        }
+      } else {
+        setDetached(true);
+      }
 
       try {
         const proposals = await memoryApi.propose(userMessage);
@@ -228,8 +313,16 @@ export default function ChatWindow() {
 
   // Reset current conversation
   const startNewChat = () => {
-    if (generatingRef.current || voiceBusy || memoryBusy) return;
+    if (
+      generatingRef.current ||
+      voiceBusy ||
+      memoryBusy ||
+      historyBusy
+    ) return;
 
+    setConversationId(null);
+    setDetached(false);
+    setHistoryNotice('');
     setMessages([]);
     setInput('');
     setError('');
@@ -311,6 +404,7 @@ export default function ChatWindow() {
             display: 'flex',
             flexDirection: 'column',
             gap: '0.75rem',
+            overflowY: 'auto',
           }}
         >
           <button
@@ -318,7 +412,7 @@ export default function ChatWindow() {
               startNewChat();
               setActivePage('chat');
             }}
-            disabled={isGenerating || voiceBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
             style={{
               padding: '0.8rem',
               borderRadius: '8px',
@@ -333,7 +427,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
             onClick={() => setActivePage('chat')}
             style={{
               padding: '0.8rem',
@@ -352,7 +446,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
             onClick={() => setActivePage('documents')}
             style={{
               padding: '0.8rem',
@@ -371,7 +465,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
             onClick={() => setActivePage('actions')}
             style={{
               padding: '0.8rem',
@@ -390,7 +484,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
             onClick={() => setActivePage('system')}
             style={{
               padding: '0.8rem',
@@ -409,7 +503,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy || memoryBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
             onClick={() => setActivePage('memory')}
             style={{
               padding: '0.8rem',
@@ -426,6 +520,21 @@ export default function ChatWindow() {
           >
             Memory
           </button>
+
+          <ConversationHistory
+            activeId={conversationId}
+            refreshKey={historyRefresh}
+            disabled={
+              isGenerating ||
+              voiceBusy ||
+              memoryBusy ||
+              historyBusy
+            }
+            online={backendStatus === 'online'}
+            onOpen={openConversation}
+            onDeleted={handleConversationDeleted}
+            onSettingsChanged={setHistoryEnabled}
+          />
 
           <div
             style={{
@@ -479,7 +588,7 @@ export default function ChatWindow() {
             <ModelSelector
               value={selectedModel}
               options={models}
-              disabled={isGenerating || voiceBusy || models.length === 0}
+              disabled={isGenerating || voiceBusy || historyBusy || models.length === 0}
               onChange={(event) =>
                 setSelectedModel(event.target.value)
               }
@@ -567,6 +676,12 @@ export default function ChatWindow() {
               </p>
             )}
 
+            {historyNotice && (
+              <p role="status" className="memory-muted">
+                {historyNotice}
+              </p>
+            )}
+
             {isGenerating && <TypingIndicator />}
 
             <div ref={bottomRef} />
@@ -588,9 +703,21 @@ export default function ChatWindow() {
             </div>
           )}
 
+          <div style={{
+            padding: '4px 16px',
+            color: '#9ca3af',
+            fontSize: '12px',
+          }}>
+            {historyEnabled && !detached
+              ? 'Chat history: saved locally'
+              : 'Chat history: not saving this session'}
+          </div>
+
           <VoiceControls
             disabled={
               isGenerating ||
+              historyBusy ||
+              memoryBusy ||
               backendStatus !== 'online' ||
               activePage !== 'chat'
             }
@@ -619,6 +746,8 @@ export default function ChatWindow() {
             disabled={
               isGenerating ||
               voiceBusy ||
+              historyBusy ||
+              memoryBusy ||
               backendStatus !== 'online' ||
               !selectedModel
             }
