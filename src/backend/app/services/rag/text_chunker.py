@@ -10,6 +10,8 @@ class TextChunker:
         chunk_size: int = 800,
         chunk_overlap: int = 150,
         min_chunk_size: int = 50,
+        token_counter=None,
+        max_tokens: int = 240,
     ):
         if chunk_size <= 0:
             raise ValueError("Chunk size must be positive.")
@@ -23,6 +25,12 @@ class TextChunker:
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self.min_chunk_size = min_chunk_size
+
+        if type(max_tokens) is not int or max_tokens < 8:
+            raise ValueError("Invalid maximum token limit.")
+
+        self.token_counter = token_counter
+        self.max_tokens = max_tokens
 
     def _find_boundary(
         self,
@@ -69,6 +77,35 @@ class TextChunker:
         # Hard split when no suitable boundary exists.
         return end
 
+    def _fit_token_limit(
+        self,
+        text: str,
+        start: int,
+        end: int,
+    ) -> int:
+        """Reduce a chunk until it fits the embedding token budget."""
+
+        if self.token_counter is None:
+            return end
+
+        while end > start:
+
+            candidate = text[start:end]
+
+            if self.token_counter(candidate) <= self.max_tokens:
+                return end
+
+            length = end - start
+
+            if length == 1:
+                raise ValueError(
+                    "Unable to fit text within token limit."
+                )
+
+            end = start + max(1, int(length * 0.8))
+
+        raise ValueError("Unable to generate a valid chunk.")
+
     def split_text(self, text: str) -> list[dict]:
         """Split text while preserving original character offsets."""
 
@@ -91,6 +128,12 @@ class TextChunker:
                 end,
             )
 
+            end = self._fit_token_limit(
+                text,
+                start,
+                end,
+            )
+
             chunk_text = text[start:end]
 
             if chunk_text.strip():
@@ -104,7 +147,12 @@ class TextChunker:
             if end >= text_length:
                 break
 
-            next_start = end - self.chunk_overlap
+            effective_overlap = min(
+                self.chunk_overlap,
+                (end - start) // 4,
+            )
+
+            next_start = end - effective_overlap
 
             # Guarantee forward progress.
             start = max(start + 1, next_start)

@@ -86,6 +86,8 @@ class ChunkStorage:
                 "chunk_size": self.chunker.chunk_size,
                 "chunk_overlap": self.chunker.chunk_overlap,
                 "min_chunk_size": self.chunker.min_chunk_size,
+                "token_aware": self.chunker.token_counter is not None,
+                "max_tokens": self.chunker.max_tokens,
             },
             "total_chunks": len(chunks),
             "total_characters": sum(

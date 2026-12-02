@@ -10,14 +10,28 @@ from app.core.config import settings
 from app.services.rag.chunk_storage import ChunkStorage
 from app.services.rag.embedding_service import EmbeddingService
 from app.services.rag.vector_store import VectorStore
+from app.services.rag.text_chunker import TextChunker
 
 
 class IndexingService:
     """Index locally stored PDF documents."""
 
     def __init__(self):
-        self.chunk_storage = ChunkStorage()
         self.embedding_service = EmbeddingService()
+
+        self.chunk_storage = ChunkStorage(
+            chunker=TextChunker(
+                chunk_size=800,
+                chunk_overlap=150,
+                min_chunk_size=50,
+                token_counter=self.embedding_service.count_tokens,
+                max_tokens=min(
+                    240,
+                    self.embedding_service.max_sequence_length,
+                ),
+            )
+        )
+
         self.vector_store = VectorStore()
 
     def update_status(
