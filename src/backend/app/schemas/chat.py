@@ -45,3 +45,7 @@ class ChatResponse(BaseModel):
     success: bool
     response: str
     model: Optional[str] = None
+
+    memories_used: list[dict] = Field(
+        default_factory=list,
+    )

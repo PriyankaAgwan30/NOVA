@@ -1,90 +1,156 @@
-import hashlib
-import os
-from typing import List, Optional
+from pathlib import Path
+
+import chromadb
+from chromadb.config import Settings as ChromaSettings
+
+from app.core.config import settings
+from app.services.rag.embedding_service import EmbeddingService
 
 
 class SemanticMemory:
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2", persist_directory: str = "/tmp/chroma_nova"):
-        self.model_name = model_name
-        self.persist_directory = persist_directory
-        self._model = None
-        self._collection = None
-        self._init()
 
-    def _init(self) -> None:
-        os.makedirs(self.persist_directory, exist_ok=True)
-        try:
-            from chromadb import PersistentClient
-            from chromadb.config import Settings as ChromaSettings
-        except Exception:
-            self._client = None
-            self._collection = None
-            return
-
-        try:
-            self._client = PersistentClient(
-                path=self.persist_directory,
-                settings=ChromaSettings(
-                    anonymized_telemetry=False,
-                ),
-            )
-
-            self._collection = self._client.get_or_create_collection(
-                name="nova_memories",
-                embedding_function=None,
-            )
-        except Exception:
-            self._client = None
-            self._collection = None
-
-    def embed(self, text: str) -> List[float]:
-        if self._model is None:
-            return self._hash_embedding(text)
-        return self._model.encode(text).tolist()
-
-    def _hash_embedding(self, text: str) -> List[float]:
-        digest = hashlib.sha256(text.lower().encode("utf-8")).hexdigest()
-        values: List[float] = []
-        for index in range(384):
-            chunk = digest[(index * 2) % len(digest):(index * 2 + 2) % len(digest)]
-            if not chunk:
-                chunk = "00"
-            values.append(int(chunk or "00", 16) / 255.0)
-        return values
-
-    def upsert(self, memory_id: int, text: str, metadata: Optional[dict] = None) -> None:
-        if self._collection is None:
-            return
-        self._collection.upsert(
-            ids=[self._make_id(memory_id)],
-            documents=[text],
-            embeddings=[self.embed(text)],
-            metadatas=[metadata or {}],
+    def __init__(self, persist_directory=None):
+        self.directory = Path(
+            persist_directory
+            or settings.rag_data_dir / "memory_vectors"
         )
 
-    def search(self, query: str, limit: int = 5) -> List[dict]:
-        if self._collection is None:
-            return []
-        results = self._collection.query(query_embeddings=[self.embed(query)], n_results=limit)
-        return [
-            {
-                "id": item,
-                "document": document,
-                "metadata": metadata,
-                "distance": distance,
-            }
-            for item, document, metadata, distance in zip(
-                results.get("ids", [[]])[0],
-                results.get("documents", [[]])[0],
-                results.get("metadatas", [[]])[0],
-                results.get("distances", [[]])[0],
+        self.directory.mkdir(
+            parents=True,
+            exist_ok=True,
+            mode=0o700,
+        )
+
+        self.embedding_service = EmbeddingService()
+
+        self.client = chromadb.PersistentClient(
+            path=str(self.directory),
+            settings=ChromaSettings(
+                anonymized_telemetry=False,
+            ),
+        )
+
+        self.collection = self.client.get_or_create_collection(
+            name="nova_memories_v2",
+            embedding_function=None,
+            metadata={
+                "hnsw:space": "cosine",
+                "embedding_model": "all-MiniLM-L6-v2",
+            },
+        )
+
+    def embed(self, text):
+        text = text.strip()
+
+        if not text:
+            raise ValueError("Memory cannot be empty.")
+
+        while (
+            self.embedding_service.count_tokens(text)
+            > self.embedding_service.max_sequence_length
+        ):
+            text = text[:max(1, int(len(text) * 0.8))]
+
+        return self.embedding_service.embed_text(text)
+
+    @staticmethod
+    def make_id(memory_type, memory_id):
+        return f"{memory_type}:{memory_id}"
+
+    def upsert(self, memory):
+        memory_type = memory["memory_type"]
+        memory_id = memory["id"]
+
+        self.collection.upsert(
+            ids=[self.make_id(memory_type, memory_id)],
+            documents=[memory["text"]],
+            embeddings=[self.embed(memory["text"])],
+            metadatas=[{
+                "memory_id": memory_id,
+                "memory_type": memory_type,
+                "category": memory["category"],
+            }],
+        )
+
+    def delete(self, memory_type, memory_id):
+        self.collection.delete(
+            ids=[self.make_id(memory_type, memory_id)]
+        )
+
+    def clear(self):
+        ids = self.collection.get(include=[])["ids"]
+
+        if ids:
+            self.collection.delete(ids=ids)
+
+    def synchronize(self, memories):
+        existing = self.collection.get(
+            include=["documents", "metadatas"]
+        )
+
+        indexed = {
+            memory_id: (text, metadata)
+            for memory_id, text, metadata in zip(
+                existing["ids"],
+                existing["documents"],
+                existing["metadatas"],
             )
-        ]
+        }
 
-    def delete(self, memory_id: int) -> None:
-        if self._collection is None:
-            return
-        self._collection.delete(ids=[self._make_id(memory_id)])
+        expected = set()
 
-    def _make_id(self, memory_id: int) -> str:
-        return hashlib.sha256(f"memory-{memory_id}".encode("utf-8")).hexdigest()
+        for memory in memories:
+            if memory["archived"] or memory["sensitive"]:
+                continue
+
+            memory_id = self.make_id(
+                memory["memory_type"],
+                memory["id"],
+            )
+
+            expected.add(memory_id)
+
+            old = indexed.get(memory_id)
+
+            if (
+                old is None
+                or old[0] != memory["text"]
+                or old[1].get("category") != memory["category"]
+            ):
+                self.upsert(memory)
+
+        obsolete = list(set(indexed) - expected)
+
+        if obsolete:
+            self.collection.delete(ids=obsolete)
+
+    def search(self, query, limit=5, min_similarity=0.35):
+        count = self.collection.count()
+
+        if count == 0:
+            return []
+
+        results = self.collection.query(
+            query_embeddings=[self.embed(query)],
+            n_results=min(limit, count),
+            include=["metadatas", "distances"],
+        )
+
+        memories = []
+
+        for metadata, distance in zip(
+            results["metadatas"][0],
+            results["distances"][0],
+        ):
+            similarity = max(
+                -1.0,
+                min(1.0, 1.0 - float(distance)),
+            )
+
+            if similarity >= min_similarity:
+                memories.append({
+                    **metadata,
+                    "similarity": round(similarity, 4),
+                })
+
+        return memories

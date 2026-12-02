@@ -12,6 +12,8 @@ import VoiceControls from '../voice/VoiceControls';
 import DocumentsPage from '../../pages/DocumentsPage';
 import ActionsPage from '../../pages/ActionsPage';
 import SystemPage from '../../pages/SystemPage';
+import MemoryPage from '../../pages/MemoryPage';
+import { memoryApi } from '../../services/memoryApi';
 
 const MAX_HISTORY = 8;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -26,6 +28,9 @@ export default function ChatWindow() {
   const [error, setError] = useState('');
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [modelError, setModelError] = useState('');
+  const [memoryProposals, setMemoryProposals] = useState([]);
+  const [memoryBusy, setMemoryBusy] = useState(false);
+  const [memoryNotice, setMemoryNotice] = useState('');
 
   const { status: backendStatus } = useBackendStatus();
 
@@ -97,6 +102,26 @@ export default function ChatWindow() {
     };
   }, [backendStatus]);
 
+  async function approveMemory(proposal, index) {
+    if (memoryBusy) return;
+
+    setMemoryBusy(true);
+
+    try {
+      await memoryApi.create(proposal);
+
+      setMemoryProposals(previous =>
+        previous.filter((_, i) => i !== index)
+      );
+
+      setMemoryNotice('Memory saved locally.');
+    } catch {
+      setMemoryNotice('Unable to save memory.');
+    } finally {
+      setMemoryBusy(false);
+    }
+  }
+
   // Send message with conversation history
   const sendMessage = async () => {
     const userMessage = input.trim();
@@ -121,6 +146,8 @@ export default function ChatWindow() {
     generatingRef.current = true;
     setIsGenerating(true);
     setError('');
+
+    setMemoryNotice('');
 
     const previousMessages = [...messages];
 
@@ -157,8 +184,20 @@ export default function ChatWindow() {
         {
           role: 'assistant',
           content: response.data.response,
+          memoriesUsed: response.data.memories_used || [],
         },
       ]);
+
+      try {
+        const proposals = await memoryApi.propose(userMessage);
+
+        setMemoryProposals(previous => [
+          ...previous,
+          ...proposals,
+        ]);
+      } catch {
+        setMemoryNotice('Memory suggestions are unavailable.');
+      }
     } catch (err) {
       const status = err.response?.status;
       const detail = err.response?.data?.detail;
@@ -189,11 +228,13 @@ export default function ChatWindow() {
 
   // Reset current conversation
   const startNewChat = () => {
-    if (generatingRef.current || voiceBusy) return;
+    if (generatingRef.current || voiceBusy || memoryBusy) return;
 
     setMessages([]);
     setInput('');
     setError('');
+    setMemoryProposals([]);
+    setMemoryNotice('');
   };
 
   const handleKeyDown = (event) => {
@@ -367,9 +408,24 @@ export default function ChatWindow() {
             System & Models
           </button>
 
-          <div style={{ padding: '0.8rem', color: '#9ca3af' }}>
-            Memory — Coming soon
-          </div>
+          <button
+            disabled={isGenerating || voiceBusy || memoryBusy}
+            onClick={() => setActivePage('memory')}
+            style={{
+              padding: '0.8rem',
+              borderRadius: '8px',
+              border: 'none',
+              textAlign: 'left',
+              color: '#f9fafb',
+              cursor: 'pointer',
+              background:
+                activePage === 'memory'
+                  ? '#1f2937'
+                  : 'transparent',
+            }}
+          >
+            Memory
+          </button>
 
           <div
             style={{
@@ -393,6 +449,10 @@ export default function ChatWindow() {
 
         {activePage === 'system' && (
           <SystemPage />
+        )}
+
+        {activePage === 'memory' && (
+          <MemoryPage />
         )}
 
         {/* Main chat area */}
@@ -451,12 +511,61 @@ export default function ChatWindow() {
             )}
 
             {messages.map((message, index) => (
-              <MessageBubble
-                key={index}
-                message={message.content}
-                isUser={message.role === 'user'}
-              />
+              <div key={index}>
+                <MessageBubble
+                  message={message.content}
+                  isUser={message.role === 'user'}
+                />
+
+                {message.memoriesUsed?.length > 0 && (
+                  <details className="memory-consent">
+                    <summary>
+                      Saved memory context
+                    </summary>
+                    {message.memoriesUsed.map(memory => (
+                      <p key={`${memory.memory_type}:${memory.id}`}>
+                        {memory.text}
+                      </p>
+                    ))}
+                  </details>
+                )}
+              </div>
             ))}
+
+            {memoryProposals.map((proposal, index) => (
+              <div
+                className="memory-consent"
+                key={`${proposal.text}:${index}`}
+              >
+                <strong>Save this memory?</strong>
+                <p>{proposal.text}</p>
+
+                <div className="memory-row">
+                  <button
+                    disabled={memoryBusy || isGenerating}
+                    className="memory-primary"
+                    onClick={() => approveMemory(proposal, index)}
+                  >
+                    Save memory
+                  </button>
+
+                  <button
+                    disabled={memoryBusy}
+                    onClick={() => setMemoryProposals(previous =>
+                      previous.filter((_, i) => i !== index)
+                    )}
+                  >
+                    Don't save
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {memoryNotice && (
+              <p role="status" className="memory-muted">
+                {memoryNotice}
+              </p>
+            )}
 
             {isGenerating && <TypingIndicator />}
 

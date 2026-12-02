@@ -8,11 +8,18 @@ from typing import Any, Dict, List, Optional
 
 
 class MemoryStorage:
-    def __init__(self, db_path: str = "/tmp/nova_memory.db"):
-        self.db_path = db_path
+    def __init__(self, db_path: Optional[str] = None):
+        from app.core.config import settings
+
+        self.db_path = str(
+            db_path or settings.rag_data_dir / "memory.db"
+        )
         self._lock = threading.RLock()
-        Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(self.db_path).parent.mkdir(
+            parents=True, exist_ok=True, mode=0o700
+        )
         self._init_db()
+        os.chmod(self.db_path, 0o600)
 
     def _init_db(self) -> None:
         with sqlite3.connect(self.db_path) as connection:
@@ -219,11 +226,23 @@ class MemoryStorage:
                         values.append(value)
                     elif key == "metadata":
                         continue
-                if not set_clauses:
-                    return self.get_memory(memory_type, memory_id)
-                values.append(memory_id)
-                connection.execute(f"UPDATE {table} SET {', '.join(set_clauses)} WHERE id = ?", values)
+                if not connection.execute(
+                    f"SELECT id FROM {table} WHERE id = ?",
+                    (memory_id,),
+                ).fetchone():
+                    return None
+
+                if set_clauses:
+                    values.append(memory_id)
+                    connection.execute(
+                        f"UPDATE {table} SET {', '.join(set_clauses)} WHERE id = ?",
+                        values,
+                    )
                 if "metadata" in updates:
+                    connection.execute(
+                        "DELETE FROM memory_metadata WHERE memory_id = ? AND memory_type = ?",
+                        (memory_id, memory_type),
+                    )
                     connection.execute(
                         "INSERT OR REPLACE INTO memory_metadata (memory_id, memory_type, metadata, created_at) VALUES (?, ?, ?, ?)",
                         (memory_id, memory_type, json.dumps(updates["metadata"]), self._now()),
