@@ -15,6 +15,11 @@ const {
   checkOllama,
 } = require('../utils/serviceManager');
 
+const {
+  startRuntime,
+  stopRuntime,
+} = require('../utils/runtimeManager');
+
 app.setName('NOVA');
 
 let ready = false;
@@ -107,9 +112,11 @@ async function initialize() {
 
     registerIPC();
 
-    await startBackend();
+    const ollama = await startRuntime();
 
-    const ollama = await checkOllama();
+    if (shuttingDown) return;
+
+    await startBackend();
 
     console.log(
       'Local AI runtime:',
@@ -193,7 +200,10 @@ if (!gotLock) {
 
     shuttingDown = true;
 
-    stopBackend()
+    Promise.allSettled([
+      stopBackend(),
+      stopRuntime(),
+    ])
       .catch(error => {
         console.error(
           'Backend shutdown error:',

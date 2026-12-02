@@ -10,8 +10,8 @@ import ModelSelector from './ModelSelector';
 import TypingIndicator from './TypingIndicator';
 import DocumentsPage from '../../pages/DocumentsPage';
 import ActionsPage from '../../pages/ActionsPage';
+import SystemPage from '../../pages/SystemPage';
 
-const DEFAULT_MODEL = 'phi3:mini';
 const MAX_HISTORY = 8;
 const MAX_MESSAGE_LENGTH = 4000;
 
@@ -45,13 +45,20 @@ export default function ChatWindow() {
 
     const fetchModels = async () => {
       try {
-        const response = await api.get('/models', {
+        const response = await api.get('/system/models', {
           timeout: 5000,
         });
 
         if (!active) return;
 
-        const availableModels = response.data;
+        const modelData = response.data.data;
+
+        const availableModels = modelData.models
+          .filter(model => model.suitable)
+          .map(model => model.name);
+
+        const recommendedModel =
+          modelData.selected_model;
 
         setModels(availableModels);
         setModelError('');
@@ -61,8 +68,8 @@ export default function ChatWindow() {
             return previous;
           }
 
-          if (availableModels.includes(DEFAULT_MODEL)) {
-            return DEFAULT_MODEL;
+          if (availableModels.includes(recommendedModel)) {
+            return recommendedModel;
           }
 
           return availableModels[0] || '';
@@ -339,6 +346,25 @@ export default function ChatWindow() {
             Computer Control
           </button>
 
+          <button
+            disabled={isGenerating}
+            onClick={() => setActivePage('system')}
+            style={{
+              padding: '0.8rem',
+              borderRadius: '8px',
+              border: 'none',
+              textAlign: 'left',
+              color: '#f9fafb',
+              cursor: 'pointer',
+              background:
+                activePage === 'system'
+                  ? '#1f2937'
+                  : 'transparent',
+            }}
+          >
+            System & Models
+          </button>
+
           <div style={{ padding: '0.8rem', color: '#9ca3af' }}>
             Memory — Coming soon
           </div>
@@ -361,6 +387,10 @@ export default function ChatWindow() {
 
         {activePage === 'actions' && (
           <ActionsPage />
+        )}
+
+        {activePage === 'system' && (
+          <SystemPage />
         )}
 
         {/* Main chat area */}

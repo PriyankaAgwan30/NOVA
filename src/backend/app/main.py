@@ -123,3 +123,9 @@ def root():
 from app.core.desktop_ui import configure_desktop_ui
 
 configure_desktop_ui(app)
+
+
+# Local hardware detection
+from app.api.routes.system import router as system_router
+
+app.include_router(system_router)
