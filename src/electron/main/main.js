@@ -1,3 +1,7 @@
+
+const { ipcMain } = require('electron');
+const { getActionToken } = require('../utils/actionSecurity');
+
 const {
   registerMicrophonePermissions,
 } = require('../utils/microphoneManager');
@@ -145,6 +149,21 @@ async function initialize() {
     configureMenu();
 
     registerIPC();
+
+    ipcMain.handle('nova:action-token', event => {
+      const frame = event.senderFrame;
+
+      if (
+        !frame ||
+        frame !== event.sender.mainFrame ||
+        new URL(frame.url).origin !== trustedOrigin
+      ) {
+        throw new Error('Unauthorized action request.');
+      }
+
+      return getActionToken();
+    });
+
 
     const ollama = await startRuntime();
 

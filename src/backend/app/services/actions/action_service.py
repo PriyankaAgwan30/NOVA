@@ -1,34 +1,40 @@
-
 import json
 import os
-import re
 import secrets
-import subprocess
 import threading
 import time
 
 from datetime import datetime, timezone
-from pathlib import Path
 from uuid import uuid4
 
 from app.core.config import settings
 
+from app.services.actions.action_planner import (
+    ActionPlanner,
+)
+
+from app.services.actions.action_dispatcher import (
+    validate_plan,
+    execute_action,
+)
+
 
 class ActionService:
 
-    ALLOWED_APPS = {
-        "calculator": "/System/Applications/Calculator.app",
-        "notes": "/System/Applications/Notes.app",
-        "textedit": "/System/Applications/TextEdit.app",
-    }
-
-    CONFIRMATION_TTL = 60
+    CONFIRMATION_TTL = 120
     MAX_PENDING = 50
 
-    def __init__(self):
+    def __init__(self, planner=None):
         self.pending = {}
         self.lock = threading.RLock()
-        self.session_token = secrets.token_urlsafe(32)
+        self.execution_lock = threading.Lock()
+
+        self.planner = planner or ActionPlanner()
+
+        self.session_token = (
+            os.environ.get("NOVA_ACTION_TOKEN")
+            or secrets.token_urlsafe(32)
+        )
 
         self.log_dir = settings.rag_data_dir / "actions"
 
@@ -40,10 +46,10 @@ class ActionService:
 
         self.log_file = self.log_dir / "history.jsonl"
 
-    def log_action(self, action_id, app, status):
+    def log_action(self, action_id, action, status):
         record = {
             "action_id": action_id,
-            "application": app,
+            "action": action,
             "status": status,
             "timestamp": datetime.now(
                 timezone.utc
@@ -53,47 +59,56 @@ class ActionService:
         with self.lock:
             fd = os.open(
                 self.log_file,
-                os.O_WRONLY | os.O_CREAT | os.O_APPEND,
+                os.O_WRONLY
+                | os.O_CREAT
+                | os.O_APPEND
+                | os.O_NOFOLLOW,
                 0o600,
             )
 
-            with os.fdopen(fd, "a", encoding="utf-8") as file:
-                file.write(json.dumps(record) + "\n")
+            with os.fdopen(
+                fd,
+                "a",
+                encoding="utf-8",
+            ) as file:
+                os.fchmod(file.fileno(), 0o600)
 
-    def propose(self, command):
-        command = command.strip().lower()
+                file.write(
+                    json.dumps(record) + "\n"
+                )
 
-        match = re.fullmatch(
-            r"(?:please\s+)?"
-            r"(?:open|launch|start)\s+"
-            r"(?:the\s+)?"
-            r"(calculator|notes|textedit)"
-            r"(?:\s+app)?[.!]?",
-            command,
-        )
+    async def propose(self, command):
+        try:
+            actions = await self.planner.plan(command)
 
-        if not match:
-            self.log_action(None, None, "blocked")
+            if not actions:
+                raise ValueError("Unsupported request.")
+
+            actions = validate_plan(actions)
+
+        except Exception:
+            self.log_action(None, "planning", "blocked")
 
             return {
                 "success": False,
                 "status": "blocked",
                 "message": (
-                    "Unsupported action. Nova can only "
-                    "open Calculator, Notes or TextEdit."
+                    "Unable to prepare a supported action. "
+                    "Use an explicit command and workspace paths."
                 ),
             }
 
-        app = match.group(1)
-
-        if not Path(self.ALLOWED_APPS[app]).is_dir():
-            return {
-                "success": False,
-                "status": "unavailable",
-                "message": "Application is unavailable.",
-            }
-
         action_id = str(uuid4())
+
+        modifying = any(
+            action["action"] in {
+                "create_folder",
+                "move_file",
+            }
+            for action in actions
+        )
+
+        risk = "medium" if modifying else "low"
 
         with self.lock:
             now = time.monotonic()
@@ -113,12 +128,12 @@ class ActionService:
 
             self.log_action(
                 action_id,
-                app,
+                "plan",
                 "proposed",
             )
 
             self.pending[action_id] = {
-                "application": app,
+                "actions": actions,
                 "expires_at": now + self.CONFIRMATION_TTL,
             }
 
@@ -126,29 +141,30 @@ class ActionService:
             "success": True,
             "status": "awaiting_confirmation",
             "action_id": action_id,
-            "action": "open_application",
-            "application": app,
-            "risk": "low",
+            "actions": actions,
+            "risk": risk,
             "expires_in": self.CONFIRMATION_TTL,
-            "message": f"Allow Nova to open {app.title()}?",
+            "message": (
+                f"Review and approve {len(actions)} "
+                "proposed action(s)."
+            ),
         }
 
     def confirm(self, action_id, approved):
-
         with self.lock:
-            action = self.pending.pop(action_id, None)
+            pending = self.pending.pop(action_id, None)
 
-        if action is None:
+        if pending is None:
             return {
                 "success": False,
                 "status": "blocked",
                 "message": "Unknown or already used action.",
             }
 
-        app = action["application"]
-
-        if time.monotonic() >= action["expires_at"]:
-            self.log_action(action_id, app, "expired")
+        if time.monotonic() >= pending["expires_at"]:
+            self.log_action(
+                action_id, "plan", "expired"
+            )
 
             return {
                 "success": False,
@@ -157,7 +173,9 @@ class ActionService:
             }
 
         if not approved:
-            self.log_action(action_id, app, "cancelled")
+            self.log_action(
+                action_id, "plan", "cancelled"
+            )
 
             return {
                 "success": True,
@@ -165,44 +183,76 @@ class ActionService:
                 "message": "Action cancelled.",
             }
 
-        app_path = self.ALLOWED_APPS.get(app)
+        results = []
 
-        if not app_path or not Path(app_path).is_dir():
-            self.log_action(action_id, app, "blocked")
+        with self.execution_lock:
+            if time.monotonic() >= pending["expires_at"]:
+                return {
+                    "success": False,
+                    "status": "expired",
+                    "message": "Action expired before execution.",
+                }
 
-            return {
-                "success": False,
-                "status": "blocked",
-                "message": "Application failed validation.",
-            }
+            try:
+                actions = validate_plan(
+                    pending["actions"]
+                )
+            except ValueError:
+                return {
+                    "success": False,
+                    "status": "blocked",
+                    "message": "Plan failed validation.",
+                }
 
-        self.log_action(action_id, app, "approved")
-
-        try:
-            subprocess.run(
-                ["/usr/bin/open", "-a", app_path],
-                shell=False,
-                check=True,
-                timeout=10,
-                capture_output=True,
+            self.log_action(
+                action_id, "plan", "approved"
             )
 
-        except (subprocess.SubprocessError, OSError):
-            self.log_action(action_id, app, "failed")
+            for index, action in enumerate(actions):
+                action_type = action["action"]
 
-            return {
-                "success": False,
-                "status": "failed",
-                "message": "Unable to open application.",
-            }
+                try:
+                    result = execute_action(action)
 
-        self.log_action(action_id, app, "executed")
+                except Exception:
+                    self.log_action(
+                        action_id,
+                        action_type,
+                        "failed",
+                    )
+
+                    return {
+                        "success": False,
+                        "status": (
+                            "partial" if results else "failed"
+                        ),
+                        "message": (
+                            f"Step {index + 1} failed. "
+                            "Remaining actions were stopped. "
+                            "Inspect the workspace before retrying."
+                        ),
+                        "results": results,
+                    }
+
+                results.append({
+                    "step": index + 1,
+                    "action": action_type,
+                    "data": result,
+                })
+
+                self.log_action(
+                    action_id,
+                    action_type,
+                    "executed",
+                )
 
         return {
             "success": True,
             "status": "executed",
-            "application": app,
-            "message": f"{app.title()} launch requested successfully.",
+            "message": (
+                f"Completed {len(results)} action(s)."
+            ),
+            "results": results,
         }
 
     def history(self):
@@ -210,12 +260,28 @@ class ActionService:
             if not self.log_file.exists():
                 return []
 
-            lines = self.log_file.read_text(
-                encoding="utf-8"
-            ).splitlines()
+            with self.log_file.open("rb") as file:
+                file.seek(0, os.SEEK_END)
 
-            return [
-                json.loads(line)
-                for line in reversed(lines[-50:])
-                if line.strip()
-            ]
+                size = file.tell()
+
+                file.seek(max(0, size - 65536))
+
+                lines = file.read().splitlines()
+
+            records = []
+
+            for line in reversed(lines):
+                try:
+                    record = json.loads(line)
+
+                    if isinstance(record, dict):
+                        records.append(record)
+
+                except (ValueError, UnicodeError):
+                    continue
+
+                if len(records) >= 50:
+                    break
+
+            return records

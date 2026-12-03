@@ -1,4 +1,7 @@
 
+import ActionApproval from '../components/actions/ActionApproval';
+import ActionResult from '../components/actions/ActionResult';
+
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -89,30 +92,34 @@ export default function ActionsPage() {
       <header className="actions-header">
         <h1>Safe Computer Control</h1>
         <p>
-          Control approved applications with your permission.
+          Plan and execute approved local computer actions.
         </p>
       </header>
 
       <section className="actions-panel">
-        <h3>Available applications</h3>
+        <h3>Quick actions</h3>
 
         <div className="actions-app-grid">
           {[
-            ['Calculator', '＋'],
+            ['Calculator', '＋', 'Open Calculator'],
+            ['Battery', '▰', 'Show battery'],
+            ['Storage', '▤', 'Show storage'],
+            ['System', '⚙', 'Show system'],
+            ['Workspace', '▣', 'Open workspace'],
             ['Notes', '▤'],
             ['TextEdit', '▧'],
-          ].map(([app, symbol]) => (
+          ].map(([app, symbol, request]) => (
             <button
               key={app}
               className="actions-app"
               disabled={busy || !!pending}
               onClick={() =>
-                requestAction(`Open ${app}`)
+                requestAction(request || `Open ${app}`)
               }
             >
               <span>{symbol}</span>
               <strong>{app}</strong>
-              <small>Request launch</small>
+              <small>Request action</small>
             </button>
           ))}
         </div>
@@ -128,7 +135,7 @@ export default function ActionsPage() {
             value={command}
             maxLength={300}
             disabled={busy || !!pending}
-            placeholder="Try: Open Calculator"
+            placeholder="Try: Create a folder named Reports in workspace"
             onChange={(event) =>
               setCommand(event.target.value)
             }
@@ -145,54 +152,14 @@ export default function ActionsPage() {
         </form>
       </section>
 
-      {pending && (
-        <section className="actions-confirmation">
-          <h3>Permission required</h3>
 
-          <p>{pending.message}</p>
+      <ActionApproval
+        pending={pending}
+        busy={busy}
+        onRespond={respondToAction}
+      />
 
-          <p>
-            Action: Open application
-            {' · '}
-            Risk: Low
-          </p>
-
-          <small>
-            Confirmation expires after 60 seconds.
-          </small>
-
-          <div className="actions-buttons">
-            <button
-              className="actions-approve"
-              disabled={busy}
-              onClick={() => respondToAction(true)}
-            >
-              Approve and execute
-            </button>
-
-            <button
-              className="actions-cancel"
-              disabled={busy}
-              onClick={() => respondToAction(false)}
-            >
-              Cancel
-            </button>
-          </div>
-        </section>
-      )}
-
-      {result && (
-        <section
-          role="status"
-          className={
-            'actions-result ' +
-            (result.success ? 'success' : 'blocked')
-          }
-        >
-          <strong>{result.status.toUpperCase()}</strong>
-          <p>{result.message}</p>
-        </section>
-      )}
+      <ActionResult result={result} />
 
       {error && (
         <div className="actions-result blocked" role="alert">
@@ -214,7 +181,7 @@ export default function ActionsPage() {
               key={`${item.action_id}-${index}`}
             >
               <strong>
-                {item.application || 'Unsupported action'}
+                {item.action || item.application || 'Unsupported action'}
               </strong>
 
               <span className={`action-state ${item.status}`}>
@@ -230,7 +197,7 @@ export default function ActionsPage() {
       </section>
 
       <footer className="actions-footer">
-        Allowlisted applications only · Mandatory confirmation
+        Workspace-only file changes · Mandatory confirmation
         · No arbitrary shell commands
       </footer>
     </div>

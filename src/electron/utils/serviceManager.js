@@ -1,3 +1,4 @@
+const { getActionToken } = require('./actionSecurity');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -160,6 +161,7 @@ async function startBackend() {
 
       env: {
         ...process.env,
+        NOVA_ACTION_TOKEN: getActionToken(),
         NOVA_DESKTOP_MODE: '1',
         NOVA_FRONTEND_DIR: frontendDir,
         NOVA_MEMORY_DB: path.join(

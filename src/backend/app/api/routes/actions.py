@@ -44,23 +44,14 @@ def authorize(request: Request):
         )
 
 
-@router.get("/session")
-def action_session(request: Request):
-    validate_origin(request)
-
-    return {
-        "token": get_action_service().session_token,
-    }
-
-
 @router.post("/propose")
-def propose_action(
+async def propose_action(
     payload: ActionRequest,
     request: Request,
 ):
     authorize(request)
 
-    return get_action_service().propose(
+    return await get_action_service().propose(
         payload.command
     )
 

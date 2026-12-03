@@ -198,3 +198,47 @@
   font-size: 12px;
   padding: 20px;
 }
+
+
+.actions-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.actions-plan-step {
+  padding: 14px;
+  border: 1px solid #92400e;
+  border-radius: 8px;
+  background: #1f2937;
+  color: #f9fafb;
+  overflow-wrap: anywhere;
+}
+
+.actions-plan-step strong {
+  display: block;
+  text-transform: capitalize;
+  margin-bottom: 8px;
+}
+
+.actions-plan-step div {
+  font-size: 13px;
+  margin-top: 4px;
+  color: #d1d5db;
+}
+
+.actions-result-step {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #111827;
+  color: #e5e7eb;
+}
+
+.actions-result-step pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.6;
+}

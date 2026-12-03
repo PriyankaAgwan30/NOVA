@@ -1,4 +1,11 @@
 
+import ActionApproval from '../actions/ActionApproval';
+import ActionResult from '../actions/ActionResult';
+import {
+  proposeAction,
+  confirmAction,
+} from '../../services/actionApi';
+
 import { useEffect, useRef, useState } from 'react';
 
 import api from '../../services/api';
@@ -22,6 +29,12 @@ const MAX_MESSAGE_LENGTH = 4000;
 
 export default function ChatWindow() {
   const [activePage, setActivePage] = useState('chat');
+
+  const [actionPending, setActionPending] = useState(null);
+  const [actionResult, setActionResult] = useState(null);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  const actionLock = useRef(false);
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [historyEnabled, setHistoryEnabled] = useState(false);
@@ -131,6 +144,9 @@ export default function ChatWindow() {
   }
 
   async function openConversation(id) {
+    if (actionLock.current || actionPending) return;
+
+    setActionResult(null);
     if (
       generatingRef.current ||
       voiceBusy ||
@@ -172,9 +188,87 @@ export default function ChatWindow() {
     }
   }
 
+  async function requestComputerAction(command) {
+    if (
+      actionLock.current ||
+      actionPending ||
+      generatingRef.current ||
+      voiceBusy ||
+      memoryBusy ||
+      historyBusy
+    ) return;
+
+    actionLock.current = true;
+    setActionBusy(true);
+    setActionResult(null);
+    setError('');
+
+    try {
+      const result = await proposeAction(command);
+
+      if (result.status === 'awaiting_confirmation') {
+        setActionPending(result);
+      } else {
+        setActionResult(result);
+      }
+
+      setInput('');
+    } catch {
+      setError('Unable to prepare computer action.');
+    } finally {
+      actionLock.current = false;
+      setActionBusy(false);
+    }
+  }
+
+  async function respondToComputerAction(approved) {
+    if (!actionPending || actionLock.current) return;
+
+    actionLock.current = true;
+    setActionBusy(true);
+
+    try {
+      const result = await confirmAction(
+        actionPending.action_id,
+        approved
+      );
+
+      setActionResult(result);
+    } catch {
+      setError(
+        'Action result unavailable. Check local action history.'
+      );
+    } finally {
+      setActionPending(null);
+      actionLock.current = false;
+      setActionBusy(false);
+    }
+  }
+
   // Send message with conversation history
   const sendMessage = async () => {
     const userMessage = input.trim();
+
+    if (actionBusy || actionPending) return;
+
+    const actionMatch = userMessage.match(
+      /^action\s*:\s*(.+)$/is
+    );
+
+    if (actionMatch) {
+      if (backendStatus !== 'online') {
+        setError('Nova backend is unavailable.');
+        return;
+      }
+
+      if (actionMatch[1].length > 300) {
+        setError('Action commands must not exceed 300 characters.');
+        return;
+      }
+
+      await requestComputerAction(actionMatch[1]);
+      return;
+    }
 
     if (
       !userMessage ||
@@ -313,6 +407,9 @@ export default function ChatWindow() {
 
   // Reset current conversation
   const startNewChat = () => {
+    if (actionLock.current || actionPending) return;
+
+    setActionResult(null);
     if (
       generatingRef.current ||
       voiceBusy ||
@@ -412,7 +509,7 @@ export default function ChatWindow() {
               startNewChat();
               setActivePage('chat');
             }}
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
             style={{
               padding: '0.8rem',
               borderRadius: '8px',
@@ -427,7 +524,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
             onClick={() => setActivePage('chat')}
             style={{
               padding: '0.8rem',
@@ -446,7 +543,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
             onClick={() => setActivePage('documents')}
             style={{
               padding: '0.8rem',
@@ -465,7 +562,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
             onClick={() => setActivePage('actions')}
             style={{
               padding: '0.8rem',
@@ -484,7 +581,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
             onClick={() => setActivePage('system')}
             style={{
               padding: '0.8rem',
@@ -503,7 +600,7 @@ export default function ChatWindow() {
           </button>
 
           <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy}
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
             onClick={() => setActivePage('memory')}
             style={{
               padding: '0.8rem',
@@ -526,6 +623,8 @@ export default function ChatWindow() {
             refreshKey={historyRefresh}
             disabled={
               isGenerating ||
+              actionBusy ||
+              !!actionPending ||
               voiceBusy ||
               memoryBusy ||
               historyBusy
@@ -682,6 +781,16 @@ export default function ChatWindow() {
               </p>
             )}
 
+            <ActionApproval
+              pending={actionPending}
+              busy={actionBusy}
+              onRespond={respondToComputerAction}
+            />
+
+            <ActionResult result={actionResult} />
+
+            {actionBusy && <TypingIndicator />}
+
             {isGenerating && <TypingIndicator />}
 
             <div ref={bottomRef} />
@@ -716,6 +825,8 @@ export default function ChatWindow() {
           <VoiceControls
             disabled={
               isGenerating ||
+              actionBusy ||
+              !!actionPending ||
               historyBusy ||
               memoryBusy ||
               backendStatus !== 'online' ||
@@ -745,6 +856,8 @@ export default function ChatWindow() {
             onSend={sendMessage}
             disabled={
               isGenerating ||
+              actionBusy ||
+              !!actionPending ||
               voiceBusy ||
               historyBusy ||
               memoryBusy ||

@@ -1,15 +1,20 @@
-
 import api from './api';
 
 async function actionRequest(method, path, data) {
-  const session = await api.get('/actions/session');
+  if (!window.novaActions?.getToken) {
+    throw new Error(
+      'Computer control requires the NOVA desktop application.'
+    );
+  }
+
+  const token = await window.novaActions.getToken();
 
   const response = await api.request({
     method,
     url: path,
     data,
     headers: {
-      'X-Nova-Action-Token': session.data.token,
+      'X-Nova-Action-Token': token,
     },
   });
 
