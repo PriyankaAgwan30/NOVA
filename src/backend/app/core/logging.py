@@ -4,8 +4,8 @@ from pathlib import Path
 
 from app.core.config import settings
 
-LOG_DIR = Path(__file__).resolve().parent.parent.parent / "logs"
-LOG_DIR.mkdir(exist_ok=True)
+LOG_DIR = settings.rag_data_dir / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
 
 formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
 

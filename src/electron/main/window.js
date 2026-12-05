@@ -21,6 +21,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      devTools: false,
       webSecurity: true,
       allowRunningInsecureContent: false,
       webviewTag: false,

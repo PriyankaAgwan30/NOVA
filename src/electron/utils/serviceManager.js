@@ -1,3 +1,4 @@
+const { getBackendToken } = require('./backendSecurity');
 const { getActionToken } = require('./actionSecurity');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -27,6 +28,10 @@ async function checkHealth() {
       `${BACKEND_URL}/health`,
       {
         signal: AbortSignal.timeout(2000),
+        redirect: 'error',
+        headers: {
+          'X-Nova-Backend-Token': getBackendToken(),
+        },
       }
     );
 
@@ -85,7 +90,7 @@ async function waitForBackend() {
   );
 }
 
-async function startBackend() {
+async function startBackend(storage) {
   if (backendProcess) {
     throw new Error(
       'Backend startup already requested.'
@@ -119,12 +124,11 @@ async function startBackend() {
     'dist'
   );
 
-  const dataDir = path.join(
-    os.homedir(),
-    'Library',
-    'Application Support',
-    'Nova-Demo'
-  );
+  if (!storage?.dataDir || !storage?.modelsDir) {
+    throw new Error('Encrypted storage is unavailable.');
+  }
+
+  const dataDir = storage.dataDir;
 
   if (!fs.existsSync(python)) {
     throw new Error(
@@ -140,10 +144,20 @@ async function startBackend() {
     );
   }
 
-  fs.mkdirSync(dataDir, {
-    recursive: true,
-    mode: 0o700,
-  });
+  const dataInfo = fs.lstatSync(dataDir);
+  const mountInfo = fs.statSync(path.dirname(dataDir));
+  const vaultInfo = fs.statSync(
+    path.dirname(path.dirname(dataDir))
+  );
+
+  if (
+    !dataInfo.isDirectory() ||
+    dataInfo.isSymbolicLink() ||
+    dataInfo.dev !== mountInfo.dev ||
+    mountInfo.dev === vaultInfo.dev
+  ) {
+    throw new Error('Encrypted storage is not mounted.');
+  }
 
   const child = spawn(
     python,
@@ -162,7 +176,14 @@ async function startBackend() {
       env: {
         ...process.env,
         NOVA_ACTION_TOKEN: getActionToken(),
+        NOVA_BACKEND_TOKEN: getBackendToken(),
         NOVA_DESKTOP_MODE: '1',
+        OLLAMA_URL: 'http://127.0.0.1:11435',
+        NOVA_DEDICATED_RUNTIME: '1',
+        OLLAMA_NO_CLOUD: '1',
+        NOVA_VAULT_ACTIVE: '1',
+        RAG_DATA_DIR: dataDir,
+        LOCAL_MODELS_DIR: storage.modelsDir,
         NOVA_FRONTEND_DIR: frontendDir,
         NOVA_MEMORY_DB: path.join(
           dataDir,
@@ -258,9 +279,10 @@ async function stopBackend() {
 async function checkOllama() {
   try {
     const response = await fetch(
-      'http://127.0.0.1:11434/api/tags',
+      'http://127.0.0.1:11435/api/tags',
       {
         signal: AbortSignal.timeout(3000),
+        redirect: 'error',
       }
     );
 

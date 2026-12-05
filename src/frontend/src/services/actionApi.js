@@ -1,44 +1,30 @@
-import api from './api';
-
-async function actionRequest(method, path, data) {
-  if (!window.novaActions?.getToken) {
+async function actionRequest(operation, payload) {
+  if (!window.novaActions?.request) {
     throw new Error(
       'Computer control requires the NOVA desktop application.'
     );
   }
 
-  const token = await window.novaActions.getToken();
-
-  const response = await api.request({
-    method,
-    url: path,
-    data,
-    headers: {
-      'X-Nova-Action-Token': token,
-    },
-  });
-
-  return response.data;
+  return window.novaActions.request(
+    operation,
+    payload
+  );
 }
 
 export function proposeAction(command) {
-  return actionRequest('post', '/actions/propose', {
+  return actionRequest('propose', {
     command,
   });
 }
 
 export function confirmAction(actionId, approved) {
-  return actionRequest('post', '/actions/confirm', {
+  return actionRequest('confirm', {
     action_id: actionId,
     approved,
   });
 }
 
 export async function getActionHistory() {
-  const result = await actionRequest(
-    'get',
-    '/actions/history'
-  );
-
+  const result = await actionRequest('history');
   return result.data;
 }

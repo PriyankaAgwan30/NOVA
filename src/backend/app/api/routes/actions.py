@@ -35,8 +35,8 @@ def authorize(request: Request):
     )
 
     if not secrets.compare_digest(
-        token,
-        get_action_service().session_token,
+        token.encode("utf-8"),
+        get_action_service().session_token.encode("utf-8"),
     ):
         raise HTTPException(
             status_code=403,

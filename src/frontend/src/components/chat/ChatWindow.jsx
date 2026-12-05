@@ -20,6 +20,7 @@ import DocumentsPage from '../../pages/DocumentsPage';
 import ActionsPage from '../../pages/ActionsPage';
 import SystemPage from '../../pages/SystemPage';
 import MemoryPage from '../../pages/MemoryPage';
+import PrivacyPage from '../../pages/PrivacyPage';
 import { memoryApi } from '../../services/memoryApi';
 import { conversationApi } from '../../services/conversationApi';
 import ConversationHistory from '../conversation/ConversationHistory';
@@ -618,6 +619,25 @@ export default function ChatWindow() {
             Memory
           </button>
 
+          <button
+            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
+            onClick={() => setActivePage('privacy')}
+            style={{
+              padding: '0.8rem',
+              borderRadius: '8px',
+              border: 'none',
+              textAlign: 'left',
+              color: '#f9fafb',
+              cursor: 'pointer',
+              background:
+                activePage === 'privacy'
+                  ? '#1f2937'
+                  : 'transparent',
+            }}
+          >
+            Privacy & Security
+          </button>
+
           <ConversationHistory
             activeId={conversationId}
             refreshKey={historyRefresh}
@@ -661,6 +681,10 @@ export default function ChatWindow() {
 
         {activePage === 'memory' && (
           <MemoryPage />
+        )}
+
+        {activePage === 'privacy' && (
+          <PrivacyPage onNavigate={setActivePage} />
         )}
 
         {/* Main chat area */}

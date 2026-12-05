@@ -1,11 +1,12 @@
 import httpx
 
+from app.core.config import settings
+
 from app.services.actions.action_dispatcher import adapter
 
 
 class StructuredActionProvider:
 
-    URL = "http://127.0.0.1:11434/api/chat"
     MODEL = "gemma4:latest"
 
     async def generate(self, messages):
@@ -51,7 +52,7 @@ class StructuredActionProvider:
         ) as client:
 
             response = await client.post(
-                self.URL,
+                f"{settings.ollama_url.rstrip(chr(47))}/api/chat",
                 json=payload,
             )
 

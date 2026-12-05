@@ -1,3 +1,8 @@
+const { openVault, closeVault } = require('../utils/vaultManager');
+const { migrateVaultData } = require('../utils/vaultMigration');
+
+const { registerBackendRequestGuard } = require('../utils/backendRequestGuard');
+const { registerActionGateway } = require('../utils/actionGateway');
 
 const { ipcMain } = require('electron');
 const { getActionToken } = require('../utils/actionSecurity');
@@ -32,6 +37,8 @@ app.setName('NOVA');
 
 let ready = false;
 let shuttingDown = false;
+let shutdownComplete = false;
+let startupPromise = null;
 
 function configureMenu() {
   const template = [
@@ -62,7 +69,6 @@ function configureMenu() {
       label: 'View',
       submenu: [
         { role: 'reload' },
-        { role: 'toggleDevTools' },
         { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
@@ -133,7 +139,7 @@ async function initialize() {
           const allowed =
             url.origin ===
               'http://127.0.0.1:8000' ||
-            ['data:', 'blob:', 'devtools:']
+            ['data:', 'blob:']
               .includes(url.protocol);
 
           callback({
@@ -150,26 +156,23 @@ async function initialize() {
 
     registerIPC();
 
-    ipcMain.handle('nova:action-token', event => {
-      const frame = event.senderFrame;
+    registerActionGateway();
+    registerBackendRequestGuard();
 
-      if (
-        !frame ||
-        frame !== event.sender.mainFrame ||
-        new URL(frame.url).origin !== trustedOrigin
-      ) {
-        throw new Error('Unauthorized action request.');
-      }
 
-      return getActionToken();
-    });
+    const storage = await openVault();
 
+    if (shuttingDown) return;
+
+    migrateVaultData(storage.legacyDir, storage.dataDir);
+
+    if (shuttingDown) return;
 
     const ollama = await startRuntime();
 
     if (shuttingDown) return;
 
-    await startBackend();
+    await startBackend(storage);
 
     console.log(
       'Local AI runtime:',
@@ -211,6 +214,15 @@ async function initialize() {
   }
 }
 
+// Route terminal interruption through secure shutdown.
+process.on('SIGINT', () => {
+  app.quit();
+});
+
+process.on('SIGTERM', () => {
+  app.quit();
+});
+
 const gotLock = app.requestSingleInstanceLock();
 
 if (!gotLock) {
@@ -228,7 +240,11 @@ if (!gotLock) {
     }
   });
 
-  app.whenReady().then(initialize);
+  app.whenReady().then(() => {
+    if (!shuttingDown) {
+      startupPromise = initialize();
+    }
+  });
 
   app.on('activate', () => {
     if (
@@ -247,24 +263,49 @@ if (!gotLock) {
   });
 
   app.on('before-quit', event => {
-    if (shuttingDown) return;
+    if (shutdownComplete) return;
 
     event.preventDefault();
 
+    if (shuttingDown) return;
+
     shuttingDown = true;
 
-    Promise.allSettled([
-      stopBackend(),
-      stopRuntime(),
-    ])
+    (async () => {
+      if (startupPromise) {
+        await startupPromise;
+      }
+
+      console.log('[NOVA Shutdown] Started.');
+
+      await stopBackend();
+      console.log('[NOVA Shutdown] Backend stopped.');
+
+      await stopRuntime();
+      console.log('[NOVA Shutdown] Runtime stopped.');
+
+      await closeVault();
+      console.log('[NOVA Shutdown] Vault closure confirmed.');
+    })()
+      .then(() => {
+        shutdownComplete = true;
+        console.log('[NOVA Shutdown] Completed.');
+        app.quit();
+      })
       .catch(error => {
         console.error(
-          'Backend shutdown error:',
+          '[NOVA Shutdown] Failed:',
           error.message
         );
-      })
-      .finally(() => {
-        app.quit();
+
+        shuttingDown = false;
+        ready = false;
+
+        dialog.showErrorBox(
+          'NOVA Secure Shutdown',
+          'Encrypted storage could not be closed. ' +
+          'Close any files opened from the vault and retry quitting.'
+        );
       });
   });
 }

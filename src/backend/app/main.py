@@ -1,11 +1,58 @@
 
 import os
 
+# Restrict newly created local files and directories.
+if os.name == "posix":
+    os.umask(0o077)
+
 # Privacy-first runtime configuration
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+from app.core.config import settings
+
+# Require encrypted storage in macOS desktop mode.
+if os.environ.get("NOVA_DESKTOP_MODE") == "1":
+    import sys
+
+    if sys.platform == "darwin":
+        if os.environ.get("NOVA_VAULT_ACTIVE") != "1":
+            raise RuntimeError("Encrypted storage is required.")
+
+        data_path = settings.rag_data_dir
+        mount_path = data_path.parent
+
+        from pathlib import Path
+
+        expected_path = (
+            Path.home()
+            / "Library"
+            / "Application Support"
+            / "Nova-Vault"
+            / "mounted"
+            / "data"
+        )
+
+        if (
+            data_path != expected_path
+            or data_path.is_symlink()
+            or mount_path.is_symlink()
+            or not data_path.is_dir()
+        ):
+            raise RuntimeError("Invalid encrypted storage path.")
+
+        if settings.ollama_url != "http://127.0.0.1:11435":
+            raise RuntimeError("Invalid desktop AI runtime endpoint.")
+
+        if not os.path.ismount(mount_path):
+            raise RuntimeError("Encrypted volume is not mounted.")
+
+    from app.core.storage_security import harden_local_storage
+
+    if os.name == "posix":
+        harden_local_storage(settings.rag_data_dir)
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -18,14 +65,19 @@ from app.api.routes.hello import router as hello_router
 from app.api.routes.memory import router as memory_router
 from app.api.routes.speech import router as speech_router
 from app.api.routes.documents import router as documents_router
-from app.core.config import settings
+
 from app.core.logging import logger
 from app.api.routes import rag
 from app.api.routes import actions
 
+desktop_mode = os.environ.get("NOVA_DESKTOP_MODE") == "1"
+
 app = FastAPI(
     title=settings.app_name,
-    debug=settings.debug,
+    debug=False if desktop_mode else settings.debug,
+    docs_url=None if desktop_mode else "/docs",
+    redoc_url=None if desktop_mode else "/redoc",
+    openapi_url=None if desktop_mode else "/openapi.json",
 )
 
 # CORS configuration
@@ -135,3 +187,15 @@ app.include_router(system_router)
 from app.api.routes.conversations import router as conversations_router
 
 app.include_router(conversations_router)
+
+
+# Authenticate all desktop backend requests
+from app.core.backend_auth import configure_backend_auth
+
+configure_backend_auth(app)
+
+
+# Privacy and security diagnostics
+from app.api.routes.privacy import router as privacy_router
+
+app.include_router(privacy_router)

@@ -23,7 +23,7 @@ class ModelService:
             follow_redirects=False,
         ) as client:
             response = await client.get(
-                "http://127.0.0.1:11434/api/tags"
+                f"{settings.ollama_url.rstrip(chr(47))}/api/tags"
             )
             response.raise_for_status()
             installed = response.json().get("models", [])

@@ -47,9 +47,13 @@ class Settings(BaseSettings):
     def vectors_dir(self) -> Path:
         return self.rag_data_dir / "vectors"
 
+    local_models_dir: Path | None = None
+
     @property
     def embedding_models_dir(self) -> Path:
-        return self.rag_data_dir / "models"
+        return self.local_models_dir or (
+            self.rag_data_dir / "models"
+        )
 
     model_config = SettingsConfigDict(
         env_file=(".env.development", ".env.production"),

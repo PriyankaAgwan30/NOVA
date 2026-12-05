@@ -27,6 +27,11 @@ require('electron').contextBridge.exposeInMainWorld(
 contextBridge.exposeInMainWorld(
   'novaActions',
   Object.freeze({
-    getToken: () => ipcRenderer.invoke('nova:action-token'),
+    request: (operation, payload) =>
+      ipcRenderer.invoke(
+        'nova:action-request',
+        operation,
+        payload
+      ),
   })
 );
