@@ -1,8 +1,12 @@
+import logging
 import os
 import secrets
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+
+
+logger = logging.getLogger("nova.backend.auth")
 
 
 def configure_backend_auth(app):
@@ -26,12 +30,22 @@ def configure_backend_auth(app):
         origin = request.headers.get("origin")
 
         if host != "127.0.0.1:8000":
+            logger.warning(
+                "Backend request rejected: reason=invalid_host method=%s path=%r",
+                request.method,
+                request.url.path,
+            )
             return JSONResponse(
                 status_code=403,
                 content={"success": False, "message": "Invalid host"},
             )
 
         if origin not in (None, "http://127.0.0.1:8000"):
+            logger.warning(
+                "Backend request rejected: reason=invalid_origin method=%s path=%r",
+                request.method,
+                request.url.path,
+            )
             return JSONResponse(
                 status_code=403,
                 content={"success": False, "message": "Invalid origin"},
@@ -42,6 +56,11 @@ def configure_backend_auth(app):
         ).encode("utf-8")
 
         if not secrets.compare_digest(supplied, expected):
+            logger.warning(
+                "Backend request rejected: reason=invalid_token method=%s path=%r",
+                request.method,
+                request.url.path,
+            )
             return JSONResponse(
                 status_code=401,
                 content={

@@ -1,15 +1,20 @@
 import httpx
 
 from app.core.config import settings
+from app.services.system.model_service import ModelService
 
 from app.services.actions.action_dispatcher import adapter
 
 
 class StructuredActionProvider:
 
-    MODEL = "gemma4:latest"
+    MODEL = settings.nova_action_model
 
     async def generate(self, messages):
+        policy = await ModelService().get_inference_policy(
+            self.MODEL
+        )
+
         action_schema = adapter.json_schema()
 
         definitions = action_schema.pop("$defs", {})
@@ -40,8 +45,8 @@ class StructuredActionProvider:
             "keep_alive": "10m",
             "options": {
                 "temperature": 0,
-                "num_predict": 1024,
-                "num_ctx": 4096,
+                "num_predict": policy["num_predict"],
+                "num_ctx": policy["num_ctx"],
             },
         }
 

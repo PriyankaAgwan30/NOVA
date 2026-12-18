@@ -1,0 +1,9 @@
+{
+  "python_version": "3.11.16",
+  "release": "20260929",
+  "name": "cpython-3.11.16+20260929-aarch64-apple-darwin-install_only.tar.gz",
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260929/cpython-3.11.16%2B20260929-aarch64-apple-darwin-install_only.tar.gz",
+  "size": 27097681,
+  "digest": "sha256:ed30a8c85d48b8d51dd11cc9acb63ef407786fac3ff77f211dd7768a926ae73f",
+  "release_url": "https://github.com/astral-sh/python-build-standalone/releases/tag/20260929"
+}

@@ -1,5 +1,5 @@
 const { recoverVault } = require('./vaultRecovery');
-const { safeStorage } = require('electron');
+const { app, safeStorage } = require('electron');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -12,8 +12,15 @@ const baseDir = path.join(
   'Application Support'
 );
 
-const legacyDir = path.join(baseDir, 'Nova-Demo');
-const vaultDir = path.join(baseDir, 'Nova-Vault');
+const legacyDir = path.join(
+  baseDir,
+  app.isPackaged ? 'Nova-Desktop-Legacy' : 'Nova-Demo'
+);
+
+const vaultDir = path.join(
+  baseDir,
+  app.isPackaged ? 'Nova-Desktop-Vault' : 'Nova-Vault'
+);
 const imagePath = path.join(vaultDir, 'private.sparseimage');
 const keyPath = path.join(vaultDir, 'volume.key');
 const mountPath = path.join(vaultDir, 'mounted');

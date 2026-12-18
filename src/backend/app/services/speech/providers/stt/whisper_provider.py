@@ -1,3 +1,4 @@
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -32,8 +33,32 @@ class WhisperProvider:
                 "Local Whisper model is missing."
             )
 
-        ffmpeg = shutil.which("ffmpeg")
-        whisper = shutil.which("whisper-cli")
+        if os.environ.get("NOVA_PACKAGED_MODE") == "1":
+            configured = os.environ.get(
+                "NOVA_SPEECH_BIN_DIR"
+            )
+
+            if not configured:
+                raise RuntimeError(
+                    "Bundled speech directory is missing."
+                )
+
+            directory = Path(configured)
+
+            ffmpeg = str(directory / "ffmpeg")
+            whisper = str(directory / "whisper-cli")
+
+            for executable in (ffmpeg, whisper):
+                if (
+                    not Path(executable).is_file()
+                    or not os.access(executable, os.X_OK)
+                ):
+                    raise RuntimeError(
+                        "Bundled speech executable is missing."
+                    )
+        else:
+            ffmpeg = shutil.which("ffmpeg")
+            whisper = shutil.which("whisper-cli")
 
         if not ffmpeg or not whisper:
             raise RuntimeError(

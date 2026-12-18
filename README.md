@@ -37,8 +37,144 @@ Artificial Intelligence And Data Science
 
 ## Technology Stack
 
-_To be filled in by the team._
+We have used a combination of open-source tools, frameworks and AI models to develop Nova. While selecting these technologies, our main focus was on local processing, user privacy and running the application with limited hardware resources.
+
+| Technology | Purpose |
+|------------|---------|
+| Python | Backend development and AI-related processing |
+| FastAPI | Creating backend APIs and connecting different modules |
+| React.js | Developing the user interface |
+| Vite | Frontend development and building |
+| JavaScript | Frontend logic and desktop application functionality |
+| Electron.js | Running Nova as a desktop application |
+| Ollama | Running and managing language models locally |
+| Phi-3 Mini and Gemma 4 | Generating responses, understanding user queries and structured actions |
+| Langauge Model Quantization (GGUF) | Reducing model size and memory requirements |
+| Sentence Transformers | Generating embeddings for document retrieval |
+| all-MiniLM-L6-v2 | Converting document text into vector embeddings |
+| ChromaDB | Storing and retrieving document embeddings locally |
+| PyPDF | Extracting text from PDF documents |
+| Whisper.cpp | Converting the user's speech into text |
+| Piper TTS | Converting generated text responses into speech |
+| FFmpeg | Audio processing and format conversion |
+| SQLite | Storing user-approved memories and other local information |
+| AES-256 Encryption | Protecting local user data through encrypted storage on macOS |
+| Pytest | Testing backend functionality |
+| Git and GitHub | Version control and team collaboration |
+| Visual Studio Code | Development and debugging |
+
+We are also working on testing smaller and more efficient language models so that Nova can run on computers with different RAM and storage capacities without requiring high-end hardware.
 
 ## Steps to Run the Project
 
-_To be filled in by the team._
+The following steps are for running Nova in the development environment. Currently, the desktop application and offline packaging are mainly being developed and tested on macOS with Apple Silicon.
+
+### 1. Prerequisites
+
+Make sure the following software is installed on your system:
+
+- Python 3.11
+- Node.js and npm
+- Git
+- Ollama
+- Visual Studio Code (optional)
+
+A system with at least 16 GB RAM is recommended for running the current development version comfortably. Sufficient storage space is also required for downloading the language models and other dependencies.
+
+### 2. Clone the Repository
+
+Clone the project repository from GitHub and open the project folder.
+
+```bash
+git clone <repository-url>
+cd Nova-University
+```
+
+Replace `<repository-url>` with the URL of this GitHub repository.
+
+### 3. Set Up the Python Environment
+
+Create a virtual environment to keep the project dependencies separate from other Python applications.
+
+```bash
+python3.11 -m venv .venv
+```
+
+Activate the virtual environment on macOS or Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install the required backend dependencies:
+
+```bash
+cd src/backend
+pip install -r requirements.txt
+cd ../..
+```
+
+### 4. Download the Language Models
+
+Ollama is used to run the language models locally. Make sure the Ollama service is running before downloading the models.
+
+```bash
+ollama pull phi3:mini
+ollama pull gemma4:latest
+```
+
+To check whether the models are downloaded successfully:
+
+```bash
+ollama list
+```
+
+Phi-3 Mini is currently used for general conversation and document-based question answering, while Gemma 4 is used for tasks that require more advanced instruction understanding and structured responses.
+
+### 5. Set Up the Frontend
+
+Navigate to the frontend directory and install the required Node.js dependencies.
+
+```bash
+cd src/frontend
+npm install
+npm run build
+cd ../..
+```
+
+### 6. Set Up the Desktop Application
+
+Navigate to the Electron directory and install its dependencies.
+
+```bash
+cd src/electron
+npm install
+```
+
+Before launching the application, make sure the required local language models, embedding model, speech models and runtime files are available in their configured directories.
+
+### 7. Run Nova
+
+From the Electron directory, start the desktop application.
+
+```bash
+npm start
+```
+
+The desktop application manages the startup of the backend and the local AI runtime. Once the required services are ready, the Nova interface will open.
+
+Users can interact with the AI assistant, upload PDF documents, ask questions related to their documents, use voice interaction and access supported computer assistance features.
+
+### 8. Offline Usage
+
+An internet connection is required during the initial development setup to download dependencies and AI models. Once the required resources are available locally, the main AI features are designed to work without an internet connection.
+
+We are currently working on standalone installers that will include the required models, runtime and dependencies. This will allow users to install and use Nova without manually installing Python, Node.js or Ollama.
+
+We are also working on three different editions of Nova:
+
+- Nova Lite - For computers with 8 GB RAM.
+- Nova Standard - For computers with 16 GB RAM.
+- Nova Pro - For computers with 32 GB RAM or more.
+
+These editions are currently under development and will be tested according to their hardware requirements before public release.

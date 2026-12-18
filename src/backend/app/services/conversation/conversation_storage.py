@@ -86,22 +86,12 @@ class ConversationStorage:
             db.close()
 
     def is_enabled(self):
-        with self.connect() as db:
-            row = db.execute("""
-                SELECT value FROM settings
-                WHERE key = 'history_enabled'
-            """).fetchone()
-
-            return row["value"] == "true"
+        return False
 
     def set_enabled(self, enabled):
-        with self.connect() as db:
-            db.execute("""
-                UPDATE settings SET value = ?
-                WHERE key = 'history_enabled'
-            """, ("true" if enabled else "false",))
-
-        return enabled
+        if enabled:
+            raise ValueError("Automatic saving is disabled.")
+        return False
 
     def list_conversations(self, query="", limit=100):
         pattern = (
@@ -155,34 +145,42 @@ class ConversationStorage:
                 "messages": [dict(item) for item in messages],
             }
 
-    def save_turn(
+    def save_turn(self, *args, **kwargs):
+        raise ValueError(
+            "Automatic conversation saving is disabled."
+        )
+
+    def save_conversation(
         self,
         conversation_id,
-        user_message,
-        assistant_message,
+        messages,
         model,
+        *,
+        confirm=False,
     ):
+        if confirm is not True:
+            raise ValueError("Explicit saving consent is required.")
+
+        conversation_id = str(uuid.UUID(str(conversation_id)))
+
+        if not messages or len(messages) % 2 != 0:
+            raise ValueError("Only completed conversations can be saved.")
+
         timestamp = now()
+
+        title = " ".join(messages[0]["content"].split())
+
+        if len(title) > 60:
+            title = title[:57] + "..."
 
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
 
-            enabled = db.execute("""
-                SELECT value FROM settings
-                WHERE key = 'history_enabled'
-            """).fetchone()
+            existing = db.execute("""
+                SELECT id FROM conversations WHERE id = ?
+            """, (conversation_id,)).fetchone()
 
-            if enabled["value"] != "true":
-                return None
-
-            if conversation_id is None:
-                conversation_id = str(uuid.uuid4())
-
-                title = " ".join(user_message.split())
-
-                if len(title) > 60:
-                    title = title[:57] + "..."
-
+            if existing is None:
                 db.execute("""
                     INSERT INTO conversations
                     (id, title, model, created_at, updated_at)
@@ -194,46 +192,54 @@ class ConversationStorage:
                     timestamp,
                     timestamp,
                 ))
-
             else:
-                exists = db.execute("""
-                    SELECT id FROM conversations
-                    WHERE id = ?
-                """, (conversation_id,)).fetchone()
+                previous = db.execute("""
+                    SELECT role, content FROM messages
+                    WHERE conversation_id = ?
+                    ORDER BY id ASC
+                """, (conversation_id,)).fetchall()
 
-                if exists is None:
-                    raise KeyError("Conversation not found.")
+                if len(messages) < len(previous):
+                    raise ValueError("Saved conversation cannot be truncated.")
 
-            db.executemany("""
-                INSERT INTO messages
-                (conversation_id, role, content, model, created_at)
-                VALUES (?, ?, ?, ?, ?)
-            """, [
-                (
+                for index, item in enumerate(previous):
+                    if (
+                        item["role"] != messages[index]["role"]
+                        or item["content"] != messages[index]["content"]
+                    ):
+                        raise ValueError(
+                            "Saved conversation content has changed."
+                        )
+
+            offset = 0 if existing is None else len(previous)
+
+            for message in messages[offset:]:
+                db.execute("""
+                    INSERT INTO messages
+                    (conversation_id, role, content, model, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                """, (
                     conversation_id,
-                    "user",
-                    user_message,
-                    None,
+                    message["role"],
+                    message["content"],
+                    (
+                        message.get("model") or model
+                        if message["role"] == "assistant"
+                        else None
+                    ),
                     timestamp,
-                ),
-                (
-                    conversation_id,
-                    "assistant",
-                    assistant_message,
+                ))
+
+            if offset < len(messages):
+                db.execute("""
+                    UPDATE conversations
+                    SET model = ?, updated_at = ?
+                    WHERE id = ?
+                """, (
                     model,
                     timestamp,
-                ),
-            ])
-
-            db.execute("""
-                UPDATE conversations
-                SET updated_at = ?, model = ?
-                WHERE id = ?
-            """, (
-                timestamp,
-                model,
-                conversation_id,
-            ))
+                    conversation_id,
+                ))
 
         return self.get_conversation(conversation_id)
 

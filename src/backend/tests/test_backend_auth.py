@@ -20,6 +20,10 @@ def client(monkeypatch):
     def private():
         return {"success": True}
 
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
     configure_backend_auth(app)
 
     return TestClient(
@@ -84,3 +88,42 @@ def test_missing_configuration(monkeypatch):
 
     with pytest.raises(RuntimeError):
         configure_backend_auth(FastAPI())
+
+
+
+def test_health_requires_token(client):
+    response = client.get("/health")
+    assert response.status_code == 401
+
+
+def test_health_accepts_authorized_request(client):
+    response = client.get(
+        "/health",
+        headers={
+            "X-Nova-Backend-Token": TOKEN,
+            "Origin": "http://127.0.0.1:8000",
+        },
+    )
+    assert response.status_code == 200
+
+
+def test_health_rejects_null_origin(client):
+    response = client.get(
+        "/health",
+        headers={
+            "X-Nova-Backend-Token": TOKEN,
+            "Origin": "null",
+        },
+    )
+    assert response.status_code == 403
+
+
+def test_health_rejects_alternate_host(client):
+    response = client.get(
+        "/health",
+        headers={
+            "X-Nova-Backend-Token": TOKEN,
+            "Host": "localhost:8000",
+        },
+    )
+    assert response.status_code == 403

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import api from '../services/api';
 import { memoryApi } from '../services/memoryApi';
-import { conversationApi } from '../services/conversationApi';
 
 import '../components/privacy/privacy.css';
 
@@ -24,7 +23,6 @@ function StatusCard({ label, value, good, detail }) {
 
 export default function PrivacyPage({ onNavigate }) {
   const [data, setData] = useState(null);
-  const [history, setHistory] = useState(null);
   const [memory, setMemory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,12 +35,10 @@ export default function PrivacyPage({ onNavigate }) {
     setLoading(true);
     setError('');
     setData(null);
-    setHistory(null);
     setMemory(null);
 
     const results = await Promise.allSettled([
       api.get('/privacy/status', { timeout: 20000 }),
-      conversationApi.settings(),
       memoryApi.settings(),
     ]);
 
@@ -55,11 +51,7 @@ export default function PrivacyPage({ onNavigate }) {
     }
 
     if (results[1].status === 'fulfilled') {
-      setHistory(results[1].value.enabled);
-    }
-
-    if (results[2].status === 'fulfilled') {
-      setMemory(results[2].value.enabled);
+      setMemory(results[1].value.enabled);
     }
 
     setLoading(false);
@@ -84,8 +76,8 @@ export default function PrivacyPage({ onNavigate }) {
     <main className="nova-privacy">
       <header className="privacy-heading">
         <div>
-          <h1>Privacy & Security</h1>
-          <p>Your local data protection controls.</p>
+          <h1>Privacy & data</h1>
+          <p>Manage your information and privacy.</p>
         </div>
 
         <button disabled={loading} onClick={refresh}>
@@ -204,11 +196,11 @@ export default function PrivacyPage({ onNavigate }) {
         </>
       )}
 
-      <h2>Local data management</h2>
+      <h2>Manage your data</h2>
 
       <section className="privacy-panel">
         {[
-          ['Conversation history', settingLabel(history), 'chat'],
+          ['Conversation history', 'Save only with your permission', 'history'],
           ['Personalized memory', settingLabel(memory), 'memory'],
           ['Local documents', 'PDFs and retrieval indexes', 'documents'],
           ['Computer actions', 'Local action history', 'actions'],
@@ -235,8 +227,9 @@ export default function PrivacyPage({ onNavigate }) {
         </p>
 
         <p>
-          Disabling memory or history does not erase
-          previously saved information.
+          Conversations are temporary until you approve
+          saving. Previously saved conversations remain
+          until you delete them. Memory approval is separate.
         </p>
 
         <p>

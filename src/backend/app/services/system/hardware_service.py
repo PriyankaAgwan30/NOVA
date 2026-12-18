@@ -5,6 +5,10 @@ import subprocess
 
 from pathlib import Path
 
+from app.services.system.hardware_policy import (
+    recommend_hardware_profile,
+)
+
 
 GIB = 1024 ** 3
 
@@ -113,43 +117,7 @@ class HardwareService:
         }
 
     def recommend_profile(self, hardware: dict) -> dict:
-        ram = hardware.get("ram_gb")
-
-        if ram is None or ram < 8:
-            return {
-                "edition": "Unsupported",
-                "recommended_model": None,
-                "supported": False,
-                "reason": (
-                    "At least 8 GB RAM is the initial "
-                    "NOVA hardware target."
-                ),
-            }
-
-        if ram < 16:
-            edition = "Lite"
-            model = "qwen2.5:1.5b"
-            model_range = "1-2B"
-
-        elif ram < 32:
-            edition = "Standard"
-            model = "gemma4:latest"
-            model_range = "7-8B"
-
-        else:
-            edition = "Pro"
-            model = "qwen2.5:7b"
-            model_range = "7B"
-
-        return {
-            "edition": edition,
-            "recommended_model": model,
-            "model_range": model_range,
-            "quantization": "4-bit",
-            "supported": True,
-            "offline_required": True,
-            "recommendation_type": "preliminary",
-        }
+        return recommend_hardware_profile(hardware)
 
     def get_system_profile(self) -> dict:
         hardware = self.detect()

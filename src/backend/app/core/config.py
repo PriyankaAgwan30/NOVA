@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # Local language model
     ollama_url: str = "http://127.0.0.1:11434"
     model_name: str = "phi3:mini"
+    nova_edition: str = "standard"
+    nova_rag_model: str = "phi3:mini"
+    nova_action_model: str = "gemma4:latest"
     temperature: float = 0.2
     max_tokens: int = 1024
     context_window: int = 4096

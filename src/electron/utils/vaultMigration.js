@@ -51,6 +51,36 @@ function migrateVaultData(legacyDir, dataDir) {
     );
   }
 
+  // A clean installation has no legacy data to migrate.
+  if (!fs.existsSync(legacyDir)) {
+    fs.writeFileSync(
+      marker,
+      JSON.stringify({
+        version: 1,
+        completed: true,
+        freshInstallation: true,
+        timestamp: new Date().toISOString(),
+      }),
+      {
+        mode: 0o600,
+        flag: 'wx',
+      }
+    );
+
+    console.log('Fresh encrypted storage initialized.');
+    return;
+  }
+
+  const legacyInfo = fs.lstatSync(legacyDir);
+
+  if (
+    !legacyInfo.isDirectory() ||
+    legacyInfo.isSymbolicLink() ||
+    legacyInfo.uid !== process.getuid()
+  ) {
+    throw new Error('Invalid legacy storage directory.');
+  }
+
   const before = manifest(legacyDir, true);
 
   for (const name of fs.readdirSync(legacyDir)) {

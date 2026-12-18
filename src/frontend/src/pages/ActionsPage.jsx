@@ -12,7 +12,9 @@ import {
 
 import '../components/actions/actions.css';
 
-export default function ActionsPage() {
+export default function ActionsPage({
+  onBusyChange,
+}) {
   const [command, setCommand] = useState('');
   const [pending, setPending] = useState(null);
   const [result, setResult] = useState(null);
@@ -21,6 +23,14 @@ export default function ActionsPage() {
   const [error, setError] = useState('');
 
   const lock = useRef(false);
+
+  useEffect(() => {
+    onBusyChange?.(busy || !!pending);
+  }, [busy, pending, onBusyChange]);
+
+  useEffect(() => {
+    return () => onBusyChange?.(false);
+  }, [onBusyChange]);
 
   const refreshHistory = async () => {
     setHistory(await getActionHistory());
@@ -90,14 +100,14 @@ export default function ActionsPage() {
   return (
     <div className="nova-actions">
       <header className="actions-header">
-        <h1>Safe Computer Control</h1>
+        <h1>Computer assistance</h1>
         <p>
-          Plan and execute approved local computer actions.
+          Let NOVA help with tasks on your computer.
         </p>
       </header>
 
       <section className="actions-panel">
-        <h3>Quick actions</h3>
+        <h3>Suggested tasks</h3>
 
         <div className="actions-app-grid">
           {[
@@ -168,7 +178,7 @@ export default function ActionsPage() {
       )}
 
       <section className="actions-panel">
-        <h3>Local action history</h3>
+        <h3>Activity history</h3>
 
         <div className="actions-history">
           {history.length === 0 && (

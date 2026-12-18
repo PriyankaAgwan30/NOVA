@@ -1,0 +1,127 @@
+[
+  {
+    "path": "bin/ffmpeg",
+    "size": 442000,
+    "sha256": "889d564618451cf69e5c418a102c3899f64e9951c5d6ad302aeec29253b5cf30"
+  },
+  {
+    "path": "bin/whisper-cli",
+    "size": 672768,
+    "sha256": "3b99a78f1c43edc3d3678f03da8f7d4e355f06fe2e540ad2a96cddabc535a760"
+  },
+  {
+    "path": "lib/libSvtAv1Enc.4.dylib",
+    "size": 3057664,
+    "sha256": "da28155b3a3c864b1875911b47232e31de889a1e32328370cd4302030dbaba5a"
+  },
+  {
+    "path": "lib/libavcodec.63.dylib",
+    "size": 9693744,
+    "sha256": "4187e0116d6f8880b7313b643ec4cc2a3a5f0651b53e7533fd7959aa0a480556"
+  },
+  {
+    "path": "lib/libavdevice.63.dylib",
+    "size": 148848,
+    "sha256": "6225faeaa7556be6d553f58a77f535e4ae67a9531cbbbece6367bfc224cd95c0"
+  },
+  {
+    "path": "lib/libavfilter.12.dylib",
+    "size": 2948560,
+    "sha256": "06bffa0d4a09b6b724df1343c2b2b810bcac084e21ec1fbaadf3adfbaa198c6e"
+  },
+  {
+    "path": "lib/libavformat.63.dylib",
+    "size": 2377568,
+    "sha256": "527ea919ea5ee099fa298bd1e2371c0996a19087328e9d60ead6eb54895f9977"
+  },
+  {
+    "path": "lib/libavutil.61.dylib",
+    "size": 657824,
+    "sha256": "19325b8576c45ffcd3780dc05c3797811b2ac1c1640b9dc2a645fe8494f65833"
+  },
+  {
+    "path": "lib/libcrypto.3.dylib",
+    "size": 4864016,
+    "sha256": "7ec42556f97ad43c268458419b58f4186aa11cf9b3ec1c69a026642a321bfc52"
+  },
+  {
+    "path": "lib/libdav1d.7.dylib",
+    "size": 843344,
+    "sha256": "c9a8ef5b9a725a618199545b6a38807c777baa3abe4c54639f9e9d8eab4aa874"
+  },
+  {
+    "path": "lib/libggml-base.1.dylib",
+    "size": 560752,
+    "sha256": "287b9633bb2a92681f9c28b05da0ac9dc0d1e0d2ef801529f9d00a4a96ab47d4"
+  },
+  {
+    "path": "lib/libggml.1.dylib",
+    "size": 77776,
+    "sha256": "32e1cad1d90578afed67782d2735eefc05cc91e2a006128d5871577a46a3ed91"
+  },
+  {
+    "path": "lib/liblzma.5.dylib",
+    "size": 184560,
+    "sha256": "adbea8c11257442ff2ecf2baa775dc1721258dd265256ed0ccb822baaa5f5d3d"
+  },
+  {
+    "path": "lib/libmp3lame.0.dylib",
+    "size": 232624,
+    "sha256": "c60770344dccb60e4a752e67d4f17bdf156d13d7e9dc7ad6c8a6f94fecfb5143"
+  },
+  {
+    "path": "lib/libmpg123.0.dylib",
+    "size": 288336,
+    "sha256": "aa0b96d15118984ffb02b71f63f0e46520cf06af581ba50fefd352481a7ae5d8"
+  },
+  {
+    "path": "lib/libomp.dylib",
+    "size": 739760,
+    "sha256": "fe04d3dfc17596dca5a88e8c82a4ba24a8b51cd4b0824ed8aa088cb11d752f7b"
+  },
+  {
+    "path": "lib/libopus.0.dylib",
+    "size": 373744,
+    "sha256": "bd0d9a7c3f50caf5f1552e2c66e6f21f5a114da3d4f98847ac2be82862b2c7a3"
+  },
+  {
+    "path": "lib/libssl.3.dylib",
+    "size": 903072,
+    "sha256": "90e09af78cbf3104fe76363075211931fc82c5e958364009a046506bc8fecce3"
+  },
+  {
+    "path": "lib/libswresample.7.dylib",
+    "size": 104576,
+    "sha256": "1831dc55863affa56b8a068a37e47c266a91dfbdd4a2ceeb62120a877ddc0774"
+  },
+  {
+    "path": "lib/libswscale.10.dylib",
+    "size": 702736,
+    "sha256": "1c04545e6182808de6685f60276d700f62862e64fa577a7777de8705b6a05d76"
+  },
+  {
+    "path": "lib/libvmaf.3.dylib",
+    "size": 914224,
+    "sha256": "54d13c36f43daf0f82cea391d94bc2f90beaf2661be85aaf4cead62a9878311e"
+  },
+  {
+    "path": "lib/libvpx.12.dylib",
+    "size": 1755728,
+    "sha256": "95236c3713029ed3a101c9d5f4c4a2b7f6bdb04756987029586c2a4a55242fd3"
+  },
+  {
+    "path": "lib/libwhisper.1.dylib",
+    "size": 434000,
+    "sha256": "31c5c6d7ad1685817d078b514c124bca61c07055c0e871ffd5e1c5582ca54a80"
+  },
+  {
+    "path": "lib/libx264.165.dylib",
+    "size": 1274288,
+    "sha256": "fc5b05567d07cd0ad9b7a5aa18e1b16bce845d58a4cfc35ecaa33b5b167c0718"
+  },
+  {
+    "path": "lib/libx265.217.dylib",
+    "size": 7611440,
+    "sha256": "aa9ec1456bb91737f4b90259629b6437abed9c700193847caf8aff4d2d07d87b"
+  }
+]

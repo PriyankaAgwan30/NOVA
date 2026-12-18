@@ -3,8 +3,8 @@
   min-width: 0;
   overflow-y: auto;
   padding: 28px;
-  background: #030712;
-  color: #f9fafb;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .nova-privacy * {
@@ -22,7 +22,7 @@
 }
 
 .nova-privacy p {
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 13px;
   line-height: 1.65;
 }
@@ -44,8 +44,8 @@
 
 .privacy-card,
 .privacy-panel {
-  background: #111827;
-  border: 1px solid #374151;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 18px;
   overflow-wrap: anywhere;
@@ -58,7 +58,7 @@
 }
 
 .privacy-card small {
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .privacy-card strong {
@@ -74,11 +74,11 @@
 }
 
 .privacy-good {
-  color: #86efac;
+  color: var(--success);
 }
 
 .privacy-warning {
-  color: #fbbf24;
+  color: var(--warning);
 }
 
 .privacy-row {
@@ -87,7 +87,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 0;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid var(--border);
   font-size: 14px;
 }
 
@@ -101,9 +101,9 @@
 
 .nova-privacy button {
   padding: 10px 14px;
-  background: #1f2937;
-  color: #f9fafb;
-  border: 1px solid #475569;
+  background: var(--surface-hover);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
   font: inherit;
@@ -111,7 +111,7 @@
 }
 
 .privacy-heading button {
-  background: #2563eb;
+  background: var(--accent);
 }
 
 .nova-privacy button:disabled {
@@ -120,7 +120,7 @@
 }
 
 .privacy-footer {
-  color: #9ca3af;
+  color: var(--text-muted);
   text-align: center;
   font-size: 12px;
 }

@@ -1,4 +1,7 @@
-const { BrowserWindow } = require('electron');
+const { BrowserWindow, app } = require('electron');
+const {
+  isClosureApproved,
+} = require('../utils/closureManager');
 const path = require('path');
 
 const FRONTEND_URL = 'http://127.0.0.1:8000/desktop';
@@ -32,37 +35,33 @@ function createWindow() {
     action: 'deny',
   }));
 
-  win.webContents.on(
-    'will-navigate',
-    (event, url) => {
-      try {
-        if (
-          new URL(url).origin !==
-          new URL(FRONTEND_URL).origin
-        ) {
-          event.preventDefault();
-        }
-      } catch {
-        event.preventDefault();
-      }
-    }
-  );
+  win.webContents.on('will-navigate', event => {
+    event.preventDefault();
+  });
 
-  win.webContents.on(
-    'will-redirect',
-    (event, url) => {
-      try {
-        if (
-          new URL(url).origin !==
-          new URL(FRONTEND_URL).origin
-        ) {
-          event.preventDefault();
-        }
-      } catch {
-        event.preventDefault();
-      }
+  win.webContents.on('will-redirect', event => {
+    event.preventDefault();
+  });
+
+  win.on('close', event => {
+    if (!isClosureApproved()) {
+      event.preventDefault();
+      app.quit();
     }
-  );
+  });
+
+  win.webContents.on('before-input-event', (event, input) => {
+    if (
+      input.type === 'keyDown' &&
+      (
+        ((input.meta || input.control) &&
+          input.key.toLowerCase() === 'r') ||
+        input.key === 'F5'
+      )
+    ) {
+      event.preventDefault();
+    }
+  });
 
   win.once('ready-to-show', () => {
     win.show();

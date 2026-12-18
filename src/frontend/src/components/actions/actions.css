@@ -4,8 +4,8 @@
   min-width: 0;
   overflow-y: auto;
   padding: 24px;
-  background: #030712;
-  color: #f9fafb;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .nova-actions * {
@@ -18,13 +18,13 @@
 }
 
 .actions-header p {
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 14px;
 }
 
 .actions-panel {
-  background: #111827;
-  border: 1px solid #374151;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 20px;
   margin-top: 20px;
@@ -41,8 +41,8 @@
 }
 
 .actions-app {
-  background: #1f2937;
-  border: 1px solid #475569;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
   border-radius: 10px;
   color: white;
   padding: 20px 8px;
@@ -54,11 +54,11 @@
 
 .actions-app span {
   font-size: 30px;
-  color: #60a5fa;
+  color: var(--accent);
 }
 
 .actions-app small {
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .actions-form {
@@ -70,9 +70,9 @@
 .actions-form input {
   flex: 1;
   min-width: 0;
-  background: #030712;
+  background: var(--bg);
   color: white;
-  border: 1px solid #475569;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px;
 }
@@ -98,7 +98,7 @@
 }
 
 .actions-primary {
-  background: #2563eb;
+  background: var(--accent);
 }
 
 .actions-approve {
@@ -106,7 +106,7 @@
 }
 
 .actions-cancel {
-  background: #374151;
+  background: var(--border);
 }
 
 .actions-confirmation {
@@ -118,7 +118,7 @@
 }
 
 .actions-confirmation h3 {
-  color: #fde68a;
+  color: var(--warning);
   margin-top: 0;
 }
 
@@ -141,7 +141,7 @@
 .actions-result.success {
   background: #052e16;
   border: 1px solid #166534;
-  color: #86efac;
+  color: var(--success);
 }
 
 .actions-result.blocked {
@@ -160,7 +160,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid var(--border);
   font-size: 13px;
 }
 
@@ -170,31 +170,31 @@
 }
 
 .actions-history-row small {
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .action-state {
-  color: #93c5fd;
+  color: var(--accent);
   text-transform: capitalize;
 }
 
 .action-state.executed {
-  color: #86efac;
+  color: var(--success);
 }
 
 .action-state.blocked,
 .action-state.failed {
-  color: #fca5a5;
+  color: var(--danger);
 }
 
 .action-state.cancelled,
 .action-state.expired {
-  color: #fcd34d;
+  color: var(--warning);
 }
 
 .actions-footer {
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 12px;
   padding: 20px;
 }
@@ -211,8 +211,8 @@
   padding: 14px;
   border: 1px solid #92400e;
   border-radius: 8px;
-  background: #1f2937;
-  color: #f9fafb;
+  background: var(--surface-hover);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
@@ -225,15 +225,15 @@
 .actions-plan-step div {
   font-size: 13px;
   margin-top: 4px;
-  color: #d1d5db;
+  color: var(--text);
 }
 
 .actions-result-step {
   margin-top: 16px;
   padding: 12px;
   border-radius: 8px;
-  background: #111827;
-  color: #e5e7eb;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .actions-result-step pre {

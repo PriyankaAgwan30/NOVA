@@ -68,7 +68,7 @@ export default function MemoryPage() {
 
   return (
     <section className="memory-page">
-      <h1>Memory</h1>
+      <h1>Personalization</h1>
 
       <p className="memory-muted">
         Manage information Nova remembers about you.
@@ -78,7 +78,7 @@ export default function MemoryPage() {
       <div className="memory-panel">
         <label className="memory-toggle">
           <div>
-            <strong>Personalized memory</strong>
+            <strong>Memory</strong>
             <p className="memory-muted">
               Allow Nova to retrieve saved memories and
               suggest new ones during conversations.
@@ -136,7 +136,7 @@ export default function MemoryPage() {
         <input
           value={query}
           maxLength={1000}
-          placeholder="Search memories by meaning..."
+          placeholder="Search memories..."
           onChange={event => setQuery(event.target.value)}
         />
 

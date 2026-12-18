@@ -15,13 +15,17 @@ export const conversationApi = {
     ).data.data;
   },
 
-  async saveTurn(id, userMessage, assistantMessage, model) {
+  async saveConversation(id, messages, model) {
     return (
-      await api.post('/conversations/turn', {
+      await api.post('/conversations/save', {
         conversation_id: id,
-        user_message: userMessage,
-        assistant_message: assistantMessage,
+        messages: messages.map(message => ({
+          role: message.role,
+          content: message.content,
+          model: message.model || null,
+        })),
         model,
+        confirm: true,
       })
     ).data.data;
   },
@@ -35,20 +39,6 @@ export const conversationApi = {
   async remove(id) {
     return (
       await api.delete(`/conversations/${id}`)
-    ).data.data;
-  },
-
-  async settings() {
-    return (
-      await api.get('/conversations/settings')
-    ).data.data;
-  },
-
-  async setEnabled(enabled) {
-    return (
-      await api.put('/conversations/settings', {
-        enabled,
-      })
     ).data.data;
   },
 

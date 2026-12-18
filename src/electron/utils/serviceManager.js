@@ -1,3 +1,6 @@
+const { stopManagedProcess } = require('./processShutdown');
+const { loadEdition } = require('./editionManager');
+const { getResourcePaths, validatePackagedResources } = require('./resourceManager');
 const { getBackendToken } = require('./backendSecurity');
 const { getActionToken } = require('./actionSecurity');
 const { spawn } = require('child_process');
@@ -11,11 +14,6 @@ const BACKEND_PORT = 8000;
 
 const BACKEND_URL =
   `http://${BACKEND_HOST}:${BACKEND_PORT}`;
-
-const PROJECT_ROOT = path.resolve(
-  __dirname,
-  '../../..'
-);
 
 let backendProcess = null;
 
@@ -104,25 +102,12 @@ async function startBackend(storage) {
     );
   }
 
-  const python = path.join(
-    PROJECT_ROOT,
-    '.venv',
-    'bin',
-    'python'
-  );
+  const resources = validatePackagedResources();
+  const edition = loadEdition(resources);
 
-  const backendDir = path.join(
-    PROJECT_ROOT,
-    'src',
-    'backend'
-  );
-
-  const frontendDir = path.join(
-    PROJECT_ROOT,
-    'src',
-    'frontend',
-    'dist'
-  );
+  const python = resources.pythonExecutable;
+  const backendDir = resources.backendDir;
+  const frontendDir = resources.frontendDir;
 
   if (!storage?.dataDir || !storage?.modelsDir) {
     throw new Error('Encrypted storage is unavailable.');
@@ -159,6 +144,11 @@ async function startBackend(storage) {
     throw new Error('Encrypted storage is not mounted.');
   }
 
+  fs.mkdirSync(path.join(dataDir, 'tmp'), {
+    recursive: true,
+    mode: 0o700,
+  });
+
   const child = spawn(
     python,
     [
@@ -178,12 +168,29 @@ async function startBackend(storage) {
         NOVA_ACTION_TOKEN: getActionToken(),
         NOVA_BACKEND_TOKEN: getBackendToken(),
         NOVA_DESKTOP_MODE: '1',
+        NOVA_EDITION: edition.edition,
+        NOVA_RAG_MODEL: edition.rag_model,
+        NOVA_ACTION_MODEL: edition.action_model,
+        MODEL_NAME: edition.default_model,
+        CONTEXT_WINDOW: String(edition.context_window),
         OLLAMA_URL: 'http://127.0.0.1:11435',
         NOVA_DEDICATED_RUNTIME: '1',
         OLLAMA_NO_CLOUD: '1',
         NOVA_VAULT_ACTIVE: '1',
         RAG_DATA_DIR: dataDir,
-        LOCAL_MODELS_DIR: storage.modelsDir,
+        LOCAL_MODELS_DIR: resources.packaged
+          ? resources.modelsDir
+          : storage.modelsDir,
+        NOVA_PACKAGED_MODE: resources.packaged ? '1' : '0',
+        NOVA_SPEECH_BIN_DIR: resources.speechBinDir || '',
+        PATH: resources.packaged
+          ? '/usr/bin:/bin:/usr/sbin:/sbin'
+          : process.env.PATH,
+        PYTHONHOME: '',
+        PYTHONPATH: '',
+        PYTHONNOUSERSITE: '1',
+        PYTHONDONTWRITEBYTECODE: '1',
+        TMPDIR: path.join(dataDir, 'tmp'),
         NOVA_FRONTEND_DIR: frontendDir,
         NOVA_MEMORY_DB: path.join(
           dataDir,
@@ -203,6 +210,7 @@ async function startBackend(storage) {
       ],
 
       shell: false,
+      detached: process.platform !== 'win32',
     }
   );
 
@@ -249,31 +257,7 @@ async function startBackend(storage) {
 }
 
 async function stopBackend() {
-  const child = backendProcess;
-
-  if (!child) return;
-
-  if (
-    child.exitCode !== null ||
-    child.signalCode !== null
-  ) {
-    return;
-  }
-
-  await new Promise(resolve => {
-    let timer;
-
-    child.once('exit', () => {
-      clearTimeout(timer);
-      resolve();
-    });
-
-    timer = setTimeout(() => {
-      child.kill('SIGKILL');
-    }, 5000);
-
-    child.kill('SIGTERM');
-  });
+  await stopManagedProcess(backendProcess, 'Backend');
 }
 
 async function checkOllama() {

@@ -1,0 +1,100 @@
+{
+  "schema_version": 2,
+  "product": "NOVA",
+  "version": "1.0.0",
+  "hardware_requirements_provisional": true,
+  "offline_installation_required": true,
+  "offline_operation_required": true,
+  "targets": [
+    {
+      "platform": "darwin",
+      "architecture": "arm64",
+      "status": "development"
+    },
+    {
+      "platform": "win32",
+      "architecture": "x64",
+      "status": "planned"
+    }
+  ],
+  "editions": {
+    "lite": {
+      "minimum_ram_gib": 8,
+      "status": "planned",
+      "models": [],
+      "id": "lite",
+      "display_name": "NOVA Lite",
+      "context_window_target": 2048,
+      "maximum_parallel_requests": 1,
+      "maximum_loaded_models": 1,
+      "automatic_model_download": false,
+      "hardware_validated": false,
+      "release_ready": false,
+      "action_model": null,
+      "rag_model": null
+    },
+    "standard": {
+      "minimum_ram_gib": 16,
+      "status": "development",
+      "models": [
+        "phi3:mini",
+        "gemma4:latest"
+      ],
+      "default_model": "phi3:mini",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "speech_recognition_model": "ggml-small.bin",
+      "speech_synthesis_model": "en_US-lessac-medium",
+      "id": "standard",
+      "display_name": "NOVA Standard",
+      "context_window_target": 4096,
+      "maximum_parallel_requests": 1,
+      "maximum_loaded_models": 1,
+      "automatic_model_download": false,
+      "hardware_validated": false,
+      "release_ready": false,
+      "action_model": "gemma4:latest",
+      "rag_model": "phi3:mini",
+      "model_manifest": "models-macos-arm64.json"
+    },
+    "pro": {
+      "minimum_ram_gib": 32,
+      "status": "planned",
+      "models": [],
+      "id": "pro",
+      "display_name": "NOVA Pro",
+      "context_window_target": 8192,
+      "maximum_parallel_requests": 1,
+      "maximum_loaded_models": 1,
+      "automatic_model_download": false,
+      "hardware_validated": false,
+      "release_ready": false,
+      "action_model": null,
+      "rag_model": null
+    },
+    "ultra": {
+      "minimum_ram_gib": 64,
+      "status": "planned",
+      "models": [],
+      "id": "ultra",
+      "display_name": "NOVA Ultra",
+      "context_window_target": 8192,
+      "maximum_parallel_requests": 1,
+      "maximum_loaded_models": 1,
+      "automatic_model_download": false,
+      "hardware_validated": false,
+      "release_ready": false,
+      "action_model": null,
+      "rag_model": null
+    }
+  },
+  "default_build_edition": "standard",
+  "shared_features": [
+    "chat",
+    "document_rag",
+    "personal_memory",
+    "speech_recognition",
+    "speech_synthesis",
+    "computer_assistance",
+    "encrypted_storage"
+  ]
+}

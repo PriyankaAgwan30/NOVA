@@ -1,0 +1,220 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+
+  color-scheme: light;
+
+  --bg: #faf9f7;
+  --sidebar: #eeedea;
+  --surface: #ffffff;
+  --surface-hover: #e8e6e2;
+  --surface-active: #e4dff0;
+
+  --text: #242424;
+  --text-secondary: #626262;
+  --text-muted: #777777;
+
+  --border: #dedbd6;
+  --accent: #7562ba;
+  --accent-hover: #6552aa;
+  --accent-text: #ffffff;
+
+  --success: #237a50;
+  --warning: #986515;
+  --danger: #b42335;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --shadow: 0 4px 20px #00000008;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #171717;
+  --sidebar: #202020;
+  --surface: #262626;
+  --surface-hover: #303030;
+  --surface-active: #393247;
+
+  --text: #eeeeee;
+  --text-secondary: #b5b5b5;
+  --text-muted: #969696;
+
+  --border: #383838;
+  --accent: #b5a4ed;
+  --accent-hover: #c6b7f5;
+  --accent-text: #171717;
+
+  --success: #79d6a5;
+  --warning: #e8bf72;
+  --danger: #f29a9a;
+
+  --shadow: 0 4px 20px #00000025;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Shared product controls */
+
+.nova-primary,
+.actions-primary,
+.memory-page .memory-primary,
+.system-heading button,
+.privacy-heading button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.nova-primary:hover:not(:disabled),
+.actions-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.nova-question {
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.nova-secondary,
+.actions-app,
+.actions-cancel {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.nova-error,
+.system-error,
+.actions-result.blocked {
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.nova-success,
+.actions-result.success {
+  background: var(--surface);
+  color: var(--success);
+  border: 1px solid var(--success);
+}
+
+.actions-confirmation,
+.actions-plan-step {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--warning);
+}
+
+.actions-confirmation h3 {
+  color: var(--warning);
+}
+
+.actions-plan-step div {
+  color: var(--text-secondary);
+}
+
+.nova-status.indexed {
+  background: var(--surface-hover);
+  color: var(--success);
+}
+
+.nova-status.processed {
+  background: var(--surface-hover);
+  color: var(--warning);
+}
+
+.nova-status.failed {
+  background: var(--surface-hover);
+  color: var(--danger);
+}
+
+.nova-source-id {
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+input[type="checkbox"],
+input[type="range"] {
+  accent-color: var(--accent);
+}

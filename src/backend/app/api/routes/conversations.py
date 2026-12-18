@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.schemas.conversation import (
     ConversationTurnRequest,
+    ConversationSaveRequest,
     ConversationRenameRequest,
     ConversationSettingsRequest,
     ConversationClearRequest,
@@ -43,50 +44,59 @@ def list_conversations(
 
 
 @router.get("/settings")
-def get_settings(
-    storage: ConversationStorage = Depends(get_storage),
-):
+def get_settings():
     return {
         "success": True,
-        "data": {"enabled": storage.is_enabled()},
+        "data": {
+            "enabled": False,
+            "saving_policy": "explicit_consent",
+        },
     }
 
 
 @router.put("/settings")
-def update_settings(
-    request: ConversationSettingsRequest,
-    storage: ConversationStorage = Depends(get_storage),
-):
-    return {
-        "success": True,
-        "data": {
-            "enabled": storage.set_enabled(request.enabled),
-        },
-    }
+def update_settings(request: ConversationSettingsRequest):
+    raise HTTPException(
+        status_code=410,
+        detail="Automatic conversation saving is disabled.",
+    )
 
 
 @router.post("/turn")
 def save_turn(
     request: ConversationTurnRequest,
+):
+    raise HTTPException(
+        status_code=410,
+        detail="Automatic conversation saving is disabled.",
+    )
+
+
+@router.post("/save")
+def save_conversation(
+    request: ConversationSaveRequest,
     storage: ConversationStorage = Depends(get_storage),
 ):
     try:
-        conversation = storage.save_turn(
-            str(request.conversation_id)
-            if request.conversation_id else None,
-            request.user_message,
-            request.assistant_message,
-            request.model,
+        conversation = storage.save_conversation(
+            conversation_id=str(request.conversation_id),
+            messages=[
+                message.model_dump()
+                for message in request.messages
+            ],
+            model=request.model,
+            confirm=request.confirm,
         )
-    except KeyError:
+    except ValueError as error:
         raise HTTPException(
-            404, "Conversation not found."
-        )
+            status_code=409,
+            detail=str(error),
+        ) from error
 
     return {
         "success": True,
         "data": {
-            "saved": conversation is not None,
+            "saved": True,
             "conversation": conversation,
         },
     }

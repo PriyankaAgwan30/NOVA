@@ -6,8 +6,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #030712;
-  color: #f9fafb;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .nova-documents * {
@@ -33,7 +33,7 @@
 
 .nova-doc-header {
   padding: 20px;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -47,7 +47,7 @@
 
 .nova-doc-header p {
   margin: 0;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 14px;
 }
 
@@ -63,21 +63,21 @@
   flex-shrink: 0;
   overflow-y: auto;
   padding: 16px;
-  border-right: 1px solid #374151;
-  background: #0b1120;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .nova-upload {
   padding: 20px 12px;
-  border: 1px dashed #475569;
+  border: 1px dashed var(--border);
   border-radius: 12px;
   text-align: center;
-  background: #111827;
+  background: var(--surface);
 }
 
 .nova-upload-icon {
   font-size: 28px;
-  color: #60a5fa;
+  color: var(--accent);
   margin-bottom: 10px;
 }
 
@@ -88,7 +88,7 @@
 
 .nova-upload p,
 .nova-upload small {
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -107,17 +107,17 @@
 }
 
 .nova-primary {
-  background: #2563eb;
-  border: 1px solid #2563eb;
+  background: var(--accent);
+  border: 1px solid var(--accent);
 }
 
 .nova-primary:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--accent-hover);
 }
 
 .nova-secondary {
-  background: #1f2937;
-  border: 1px solid #374151;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
 }
 
 .nova-library {
@@ -126,22 +126,22 @@
 
 .nova-library h3 {
   font-size: 14px;
-  color: #d1d5db;
+  color: var(--text);
 }
 
 .nova-document-item {
   display: flex;
   align-items: flex-start;
   margin-bottom: 10px;
-  background: #111827;
-  border: 1px solid #374151;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
 }
 
 .nova-document-item.selected {
-  background: #172554;
-  border-color: #3b82f6;
+  background: var(--surface-active);
+  border-color: var(--accent);
 }
 
 .nova-document-select {
@@ -152,7 +152,7 @@
   flex: 1;
   min-width: 0;
   background: transparent;
-  color: #f9fafb;
+  color: var(--text);
   text-align: left;
   padding: 12px;
   border: none;
@@ -165,7 +165,7 @@
 
 .nova-document-select span {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .nova-status {
@@ -177,30 +177,30 @@
 }
 
 .nova-status.indexed {
-  color: #86efac;
+  color: var(--success);
   background: #14532d;
 }
 
 .nova-status.processed {
-  color: #fde68a;
+  color: var(--warning);
   background: #713f12;
 }
 
 .nova-status.failed {
-  color: #fca5a5;
+  color: var(--danger);
   background: #450a0a;
 }
 
 .nova-delete {
   background: transparent;
   border: none;
-  color: #9ca3af;
+  color: var(--text-muted);
   padding: 10px;
   font-size: 20px;
 }
 
 .nova-delete:hover:not(:disabled) {
-  color: #f87171;
+  color: var(--danger);
 }
 
 .nova-qa {
@@ -213,7 +213,7 @@
 
 .nova-qa-header {
   padding: 16px 20px;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid var(--border);
 }
 
 .nova-qa-header h3 {
@@ -222,7 +222,7 @@
 
 .nova-qa-header p {
   margin: 6px 0 10px;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -238,11 +238,11 @@
   margin: 60px auto;
   max-width: 460px;
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .nova-empty h2 {
-  color: #e5e7eb;
+  color: var(--text);
   font-size: 22px;
 }
 
@@ -256,7 +256,7 @@
 }
 
 .nova-question {
-  background: #1d4ed8;
+  background: var(--accent-hover);
   border-radius: 12px 12px 2px 12px;
   padding: 12px 16px;
   margin-left: auto;
@@ -268,14 +268,14 @@
 
 .nova-answer {
   padding: 18px;
-  border: 1px solid #374151;
-  background: #111827;
+  border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 12px;
   overflow-wrap: anywhere;
 }
 
 .nova-answer > strong {
-  color: #93c5fd;
+  color: var(--accent);
 }
 
 .nova-answer p {
@@ -287,26 +287,26 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 11px;
 }
 
 .nova-sources {
   margin-top: 20px;
   padding-top: 14px;
-  border-top: 1px solid #374151;
+  border-top: 1px solid var(--border);
 }
 
 .nova-sources h4 {
   font-size: 13px;
-  color: #d1d5db;
+  color: var(--text);
   margin-bottom: 10px;
 }
 
 .nova-citation {
-  border: 1px solid #374151;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #030712;
+  background: var(--bg);
   margin-top: 8px;
 }
 
@@ -322,20 +322,20 @@
 }
 
 .nova-source-id {
-  color: #93c5fd;
-  background: #172554;
+  color: var(--accent);
+  background: var(--surface-active);
   padding: 3px 6px;
   border-radius: 4px;
 }
 
 .nova-source-content {
   padding: 12px;
-  border-top: 1px solid #374151;
+  border-top: 1px solid var(--border);
   font-size: 13px;
 }
 
 .nova-source-content p {
-  color: #d1d5db;
+  color: var(--text);
 }
 
 .nova-question-form {
@@ -343,7 +343,7 @@
   align-items: stretch;
   gap: 10px;
   padding: 16px;
-  border-top: 1px solid #374151;
+  border-top: 1px solid var(--border);
 }
 
 .nova-question-form textarea {
@@ -352,27 +352,27 @@
   resize: vertical;
   max-height: 160px;
   padding: 12px;
-  border: 1px solid #475569;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #111827;
-  color: #f9fafb;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-size: 14px;
 }
 
 .nova-question-form textarea:focus {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--accent);
 }
 
 .nova-doc-footer {
   padding: 0 16px 12px;
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 11px;
 }
 
 .nova-muted {
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -393,12 +393,12 @@
 
 .nova-success {
   background: #052e16;
-  color: #86efac;
+  color: var(--success);
   border: 1px solid #166534;
 }
 
 .nova-thinking {
-  color: #93c5fd;
+  color: var(--accent);
   font-size: 14px;
   padding: 12px;
 }
@@ -418,6 +418,6 @@
     width: 100%;
     max-height: 220px;
     border-right: none;
-    border-bottom: 1px solid #374151;
+    border-bottom: 1px solid var(--border);
   }
 }

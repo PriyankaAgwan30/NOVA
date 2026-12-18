@@ -10,38 +10,14 @@ export default function ConversationHistory({
   online,
   onOpen,
   onDeleted,
-  onSettingsChanged,
+  onBusyChange,
 }) {
   const [conversations, setConversations] = useState([]);
   const [query, setQuery] = useState('');
-  const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [title, setTitle] = useState('');
-
-  useEffect(() => {
-    if (!online) return;
-
-    let active = true;
-
-    conversationApi.settings()
-      .then(settings => {
-        if (active) {
-          setEnabled(settings.enabled);
-          onSettingsChanged(settings.enabled);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError('Unable to load history settings.');
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [online, onSettingsChanged]);
 
   useEffect(() => {
     if (!online) return;
@@ -76,6 +52,7 @@ export default function ConversationHistory({
     if (disabled || busy || !online) return;
 
     setBusy(true);
+    onBusyChange?.(true);
     setError('');
 
     try {
@@ -84,6 +61,7 @@ export default function ConversationHistory({
       setError('Conversation operation failed.');
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -105,30 +83,6 @@ export default function ConversationHistory({
       <div className="conversation-heading">
         Chat history
       </div>
-
-      <label className="conversation-setting">
-        <input
-          type="checkbox"
-          checked={enabled}
-          disabled={locked}
-          onChange={event => {
-            const value = event.target.checked;
-
-            run(async () => {
-              await conversationApi.setEnabled(value);
-              setEnabled(value);
-              onSettingsChanged(value);
-            });
-          }}
-        />
-        Save new chats locally
-      </label>
-
-      {!enabled && (
-        <small className="conversation-muted">
-          New messages will not be saved.
-        </small>
-      )}
 
       <input
         className="conversation-search"

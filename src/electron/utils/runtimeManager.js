@@ -1,3 +1,11 @@
+const { stopManagedProcess } = require('./processShutdown');
+const {
+  loadEdition,
+  checkEditionHardware,
+  getModelStorageName,
+} = require('./editionManager');
+
+const { validatePackagedResources } = require('./resourceManager');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -16,11 +24,6 @@ const MODELS = path.join(
   'Nova-Runtime',
   'models'
 );
-
-const ALLOWED_MODELS = new Set([
-  'phi3:mini',
-  'gemma4:latest',
-]);
 
 let runtimeProcess = null;
 
@@ -48,11 +51,22 @@ async function startRuntime() {
     throw new Error('NOVA runtime port 11435 is occupied.');
   }
 
-  const candidates = [
-    '/Applications/Ollama.app/Contents/Resources/ollama',
-    '/opt/homebrew/bin/ollama',
-    '/usr/local/bin/ollama',
-  ];
+  const resources = validatePackagedResources();
+  const edition = loadEdition(resources);
+
+  checkEditionHardware(edition);
+
+  const allowedModels = new Set(edition.models);
+
+  console.log(`[NOVA Edition] ${edition.display_name}`);
+
+  const candidates = resources.packaged
+    ? [resources.ollamaExecutable]
+    : [
+        '/Applications/Ollama.app/Contents/Resources/ollama',
+        '/opt/homebrew/bin/ollama',
+        '/usr/local/bin/ollama',
+      ];
 
   const executable = candidates.find(candidate => {
     try {
@@ -67,18 +81,38 @@ async function startRuntime() {
     throw new Error('Local Ollama executable not found.');
   }
 
-  if (!fs.existsSync(MODELS)) {
+  const modelsDir = resources.packaged
+    ? path.join(
+        os.homedir(),
+        'Library',
+        'Application Support',
+        'Nova-Runtime',
+        getModelStorageName(edition)
+      )
+    : MODELS;
+
+  if (resources.packaged) {
+    const { preparePackagedModels } = require('./modelInstaller');
+
+    await preparePackagedModels(
+      resources.ollamaSeedModelsDir,
+      modelsDir,
+      edition
+    );
+  }
+
+  if (!fs.existsSync(modelsDir)) {
     throw new Error('Dedicated NOVA models not found.');
   }
 
   const env = {
     ...process.env,
     OLLAMA_HOST: `${HOST}:${PORT}`,
-    OLLAMA_MODELS: MODELS,
+    OLLAMA_MODELS: modelsDir,
     OLLAMA_NO_CLOUD: '1',
     OLLAMA_DEBUG: '0',
-    OLLAMA_MAX_LOADED_MODELS: '1',
-    OLLAMA_NUM_PARALLEL: '1',
+    OLLAMA_MAX_LOADED_MODELS: String(edition.maximum_loaded_models),
+    OLLAMA_NUM_PARALLEL: String(edition.maximum_parallel_requests),
   };
 
   for (const key of Object.keys(env)) {
@@ -93,6 +127,7 @@ async function startRuntime() {
 
   const child = spawn(executable, ['serve'], {
     shell: false,
+      detached: process.platform !== 'win32',
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -133,8 +168,8 @@ async function startRuntime() {
         const models = new Set(status.models);
 
         if (
-          models.size !== ALLOWED_MODELS.size ||
-          [...models].some(name => !ALLOWED_MODELS.has(name))
+          models.size !== allowedModels.size ||
+          [...models].some(name => !allowedModels.has(name))
         ) {
           throw new Error('Unexpected NOVA model inventory.');
         }
@@ -156,27 +191,7 @@ async function startRuntime() {
 }
 
 async function stopRuntime() {
-  const child = runtimeProcess;
-
-  if (!child) return;
-
-  if (
-    child.exitCode !== null ||
-    child.signalCode !== null
-  ) return;
-
-  await new Promise(resolve => {
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL');
-    }, 5000);
-
-    child.once('exit', () => {
-      clearTimeout(timer);
-      resolve();
-    });
-
-    child.kill('SIGTERM');
-  });
+  await stopManagedProcess(runtimeProcess, 'Runtime');
 }
 
 module.exports = {

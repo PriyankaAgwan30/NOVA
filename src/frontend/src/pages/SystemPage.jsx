@@ -3,41 +3,102 @@ import api from '../services/api';
 
 import '../components/system/system.css';
 
+const modelLabels = {
+  'phi3:mini': 'Phi-3 Mini',
+  'gemma4:latest': 'Gemma 4',
+};
+
+function modelLabel(name) {
+  return modelLabels[name] || name || 'None';
+}
+
+function memoryLabel(value) {
+  return Number.isFinite(value)
+    ? `${value} GiB`
+    : 'Unknown';
+}
+
 export default function SystemPage() {
-  const [data, setData] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [inventory, setInventory] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [hardwareError, setHardwareError] = useState('');
+  const [runtimeError, setRuntimeError] = useState('');
 
   const loadSystem = async () => {
     setLoading(true);
-    setError('');
+    setHardwareError('');
+    setRuntimeError('');
+    setProfile(null);
+    setInventory(null);
 
-    try {
-      const response = await api.get('/system/models', {
-        timeout: 15000,
-      });
+    const [hardwareResult, modelResult] =
+      await Promise.allSettled([
+        api.get('/system/hardware', {
+          timeout: 15000,
+        }),
+        api.get('/system/models', {
+          timeout: 15000,
+        }),
+      ]);
 
-      setData(response.data.data);
-    } catch {
-      setError('Unable to inspect the local AI runtime.');
-    } finally {
-      setLoading(false);
+    if (hardwareResult.status === 'fulfilled') {
+      setProfile(hardwareResult.value.data.data);
+    } else {
+      setHardwareError(
+        'Unable to inspect device information.'
+      );
     }
+
+    if (modelResult.status === 'fulfilled') {
+      setInventory(modelResult.value.data.data);
+    } else {
+      setRuntimeError(
+        'The local AI runtime is unavailable.'
+      );
+    }
+
+    setLoading(false);
   };
 
   useEffect(() => {
     loadSystem();
   }, []);
 
-  const hardware = data?.profile.hardware;
-  const recommendation = data?.profile.recommendation;
+  const hardware = profile?.hardware;
+  const recommendation = profile?.recommendation;
+  const configuration = profile?.configuration;
+
+  const memoryBudget =
+    recommendation?.model_memory_budget_gib;
+
+  const memoryPercentage =
+    hardware?.ram_gb > 0 &&
+    Number.isFinite(memoryBudget)
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            memoryBudget / hardware.ram_gb * 100
+          )
+        )
+      : 0;
+
+  const contextLimit =
+    configuration?.context_window &&
+    recommendation?.context_window
+      ? Math.min(
+          configuration.context_window,
+          recommendation.context_window
+        )
+      : null;
 
   return (
     <main className="nova-system">
       <div className="system-heading">
         <div>
-          <h1>System & Models</h1>
-          <p>Local hardware and AI configuration</p>
+          <h1>AI models</h1>
+          <p>Manage AI models on your device.</p>
         </div>
 
         <button
@@ -48,61 +109,174 @@ export default function SystemPage() {
         </button>
       </div>
 
-      {error && (
+      {loading && <p role="status">
+        Checking device and local models...
+      </p>}
+
+      {hardwareError && (
         <div className="system-error" role="alert">
-          {error}
+          {hardwareError}
         </div>
       )}
 
-      {loading && !data && <p>Detecting hardware...</p>}
+      {configuration && (
+        <section className="system-edition">
+          <small>Configured edition</small>
+          <h2>{configuration.display_name}</h2>
 
-      {data && (
+          <span className={
+            configuration.meets_memory_requirement === true
+              ? 'system-compatible'
+              : 'system-warning'
+          }>
+            {configuration.meets_memory_requirement === true
+              ? 'Meets minimum memory requirement'
+              : configuration.meets_memory_requirement === false
+                ? 'Below minimum memory requirement'
+                : 'Memory compatibility unknown'}
+          </span>
+
+          <p>
+            Minimum memory:{' '}
+            {memoryLabel(configuration.minimum_ram_gib)}
+          </p>
+
+          <p>
+            Recommended hardware edition:{' '}
+            {recommendation?.edition || 'Unknown'}
+          </p>
+        </section>
+      )}
+
+      {hardware && (
         <>
-          <section className="system-edition">
-            <small>Recommended hardware profile</small>
-            <h2>NOVA {recommendation.edition}</h2>
-            <p>
-              Recommended model:{' '}
-              {recommendation.recommended_model || 'None'}
-            </p>
-          </section>
-
-          <h2>Computer configuration</h2>
+          <h2>Device information</h2>
 
           <div className="system-grid">
             {[
               ['Processor', hardware.processor],
-              ['Memory', `${hardware.ram_gb ?? 'Unknown'} GiB`],
-              ['Architecture', hardware.architecture],
-              ['Operating system', hardware.operating_system],
+              [
+                hardware.apple_silicon
+                  ? 'Unified memory'
+                  : 'System memory',
+                memoryLabel(hardware.ram_gb),
+              ],
+              [
+                'Architecture',
+                hardware.architecture?.toUpperCase(),
+              ],
+              [
+                'Operating system',
+                hardware.operating_system === 'Darwin'
+                  ? 'macOS'
+                  : hardware.operating_system,
+              ],
               ['CPU cores', hardware.logical_cpu_cores],
-              ['Available storage',
-                `${hardware.available_storage_gb} GiB`],
+              [
+                'Available storage',
+                memoryLabel(hardware.available_storage_gb),
+              ],
             ].map(([label, value]) => (
               <div className="system-card" key={label}>
                 <small>{label}</small>
-                <strong>{value}</strong>
+                <strong>{value ?? 'Unknown'}</strong>
               </div>
             ))}
           </div>
+        </>
+      )}
 
-          <h2>Installed local models</h2>
+      {recommendation && (
+        <>
+          <h2>Adaptive inference</h2>
 
+          <section className="system-card">
+            <small>Estimated model memory budget</small>
+
+            <strong className="system-budget-value">
+              {memoryLabel(memoryBudget)}
+              {' / '}
+              {memoryLabel(hardware?.ram_gb)}
+            </strong>
+
+            <div
+              className="system-memory-track"
+              role="meter"
+              aria-label="Estimated model memory budget"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={memoryPercentage}
+            >
+              <div
+                className="system-memory-fill"
+                style={{
+                  width: `${memoryPercentage}%`,
+                }}
+              />
+            </div>
+
+            <small>
+              Estimated budget, not live memory usage.
+            </small>
+
+            <div className="system-detail-row">
+              <span>Context window ceiling</span>
+              <strong>
+                {contextLimit
+                  ? `${contextLimit} tokens`
+                  : 'Unavailable'}
+              </strong>
+            </div>
+
+            <div className="system-detail-row">
+              <span>Hardware model range</span>
+              <strong>
+                {recommendation.model_range || 'None'}
+              </strong>
+            </div>
+
+            <div className="system-detail-row">
+              <span>Hardware model recommendation</span>
+              <strong>
+                {modelLabel(recommendation.recommended_model)}
+              </strong>
+            </div>
+          </section>
+        </>
+      )}
+
+      <h2>Installed AI models</h2>
+
+      {runtimeError && (
+        <div className="system-error" role="alert">
+          {runtimeError}
+          <p>
+            Device information remains available
+            when the backend is running.
+          </p>
+        </div>
+      )}
+
+      {inventory && (
+        <>
           <p className="system-muted">
-            Suggested default: {data.selected_model || 'None'}
+            Suggested installed model:{' '}
+            {modelLabel(inventory.selected_model)}
           </p>
 
-          {data.models.length === 0 && (
+          {inventory.models.length === 0 && (
             <p>No installed models were detected.</p>
           )}
 
-          {data.models.map(model => (
+          {inventory.models.map(model => (
             <section
               className="system-model"
               key={model.name}
             >
               <div>
-                <strong>{model.name}</strong>
+                <strong>{modelLabel(model.name)}</strong>
+
+                <p>{model.name}</p>
 
                 <p>
                   {model.size_gib} GiB ·{' '}
@@ -122,21 +296,54 @@ export default function SystemPage() {
               </span>
             </section>
           ))}
-
-          <section className="system-card">
-            <h3>Local-first configuration</h3>
-            <p>Automatic model downloads: Disabled</p>
-            <p>Model recommendations: Preliminary</p>
-            <p>Inference runtime: Local Ollama</p>
-          </section>
-
-          <p className="system-muted">
-            Compatibility estimates are based on model
-            size and total system memory. Actual
-            performance may vary.
-          </p>
         </>
       )}
+
+      {configuration && (
+        <>
+          <h2>Configured model roles</h2>
+
+          <section className="system-card">
+            {[
+              ['Default chat model', configuration.default_model],
+              ['Document intelligence', configuration.rag_model],
+              ['Computer assistance', configuration.action_model],
+            ].map(([label, model]) => (
+              <div
+                className="system-detail-row"
+                key={label}
+              >
+                <span>{label}</span>
+                <strong>{modelLabel(model)}</strong>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+
+      <section className="system-card">
+        <h3>Local-first configuration</h3>
+
+        <p>Automatic model downloads: Disabled</p>
+
+        <p>
+          Local AI runtime:{' '}
+          {inventory
+            ? 'Available'
+            : loading
+              ? 'Checking'
+              : 'Unavailable'}
+        </p>
+
+        <p>Hardware recommendations: Preliminary</p>
+      </section>
+
+      <p className="system-muted">
+        Compatibility estimates use installed model size
+        and total system memory. Actual inference memory,
+        speed and model-specific context limits may vary.
+        Performance validation is still required.
+      </p>
     </main>
   );
 }

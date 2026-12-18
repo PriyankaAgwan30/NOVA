@@ -1,12 +1,15 @@
 import { AppProvider } from './context/AppContext';
+import { ThemeProvider } from './context/ThemeContext';
 import HomePage from './pages/HomePage';
-import MemoryPage from './pages/MemoryPage';
+import './styles/theme.css';
 
 function App() {
   return (
-    <AppProvider>
-      <HomePage />
-    </AppProvider>
+    <ThemeProvider>
+      <AppProvider>
+        <HomePage />
+      </AppProvider>
+    </ThemeProvider>
   );
 }
 

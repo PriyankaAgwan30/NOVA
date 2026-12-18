@@ -30,7 +30,11 @@ if os.environ.get("NOVA_DESKTOP_MODE") == "1":
             Path.home()
             / "Library"
             / "Application Support"
-            / "Nova-Vault"
+            / (
+                "Nova-Desktop-Vault"
+                if os.environ.get("NOVA_PACKAGED_MODE") == "1"
+                else "Nova-Vault"
+            )
             / "mounted"
             / "data"
         )

@@ -114,7 +114,7 @@ export default function DocumentsPage() {
       setQuestion('');
 
       setNotice(
-        'PDF uploaded and indexed successfully.'
+        'Your document is ready.'
       );
     } catch (err) {
       setError(getErrorMessage(err));
@@ -212,7 +212,7 @@ export default function DocumentsPage() {
     <div className="nova-documents">
       <header className="nova-doc-header">
         <div>
-          <h1>Document Intelligence</h1>
+          <h1>Documents</h1>
           <p>
             Ask questions about your local documents.
           </p>
@@ -264,7 +264,7 @@ export default function DocumentsPage() {
 
         <section className="nova-qa">
           <div className="nova-qa-header">
-            <h3>Document Q&A</h3>
+            <h3>Ask your document</h3>
 
             <p>
               {selectedDocument
@@ -274,7 +274,7 @@ export default function DocumentsPage() {
 
             {selectedDocument && (
               <span className="nova-status indexed">
-                Indexed · Ready
+                Ready
               </span>
             )}
           </div>
@@ -285,7 +285,7 @@ export default function DocumentsPage() {
                 <h2>
                   {selectedDocument
                     ? 'Ask your document anything'
-                    : 'Your local knowledge workspace'}
+                    : 'Explore your documents'}
                 </h2>
 
                 <p>
@@ -326,7 +326,7 @@ export default function DocumentsPage() {
                   <div className="nova-answer-meta">
                     <span>
                       {item.has_evidence
-                        ? 'Sources retrieved'
+                        ? 'Sources found'
                         : 'Insufficient evidence'}
                     </span>
 
@@ -342,14 +342,14 @@ export default function DocumentsPage() {
                     <span>
                       {item.has_evidence &&
                       item.generation_time_ms === 0
-                        ? 'Exact extraction'
+                        ? 'Direct answer'
                         : item.model}
                     </span>
                   </div>
 
                   {item.sources?.length > 0 && (
                     <div className="nova-sources">
-                      <h4>Source evidence</h4>
+                      <h4>Sources</h4>
 
                       {item.sources.map((source) => (
                         <SourceCitation
@@ -407,12 +407,12 @@ export default function DocumentsPage() {
                 !question.trim()
               }
             >
-              {asking ? 'Searching...' : 'Ask Nova'}
+              {asking ? 'Searching...' : 'Ask NOVA'}
             </button>
           </form>
 
           <footer className="nova-doc-footer">
-            Local retrieval · Source citations ·
+            Processed on your device ·
             AI answers may contain errors
           </footer>
         </section>

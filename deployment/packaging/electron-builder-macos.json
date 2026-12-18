@@ -1,0 +1,73 @@
+{
+  "appId": "com.nova.desktop",
+  "productName": "NOVA",
+  "asar": true,
+  "npmRebuild": false,
+  "directories": {
+    "output": "../../deployment/release/macos-arm64"
+  },
+  "files": [
+    "main/**/*",
+    "utils/**/*",
+    "preload/**/*",
+    "package.json",
+    "!**/*.log",
+    "!**/.env*",
+    "ipc/**/*"
+  ],
+  "extraResources": [
+    {
+      "from": "../../deployment/build/macos-arm64/resources/python",
+      "to": "python"
+    },
+    {
+      "from": "../../deployment/build/macos-arm64/resources/backend",
+      "to": "backend"
+    },
+    {
+      "from": "../../deployment/build/macos-arm64/resources/frontend",
+      "to": "frontend"
+    },
+    {
+      "from": "../../deployment/build/macos-arm64/resources/runtime",
+      "to": "runtime"
+    },
+    {
+      "from": "../../deployment/build/macos-arm64/resources/models",
+      "to": "models"
+    },
+    {
+      "from": "../../deployment/build/macos-arm64/resources/licenses",
+      "to": "licenses"
+    },
+    {
+      "from": "../../deployment/build/macos-arm64/resources/edition.json",
+      "to": "edition.json"
+    }
+  ],
+  "mac": {
+    "category": "public.app-category.productivity",
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "arm64"
+        ]
+      }
+    ],
+    "identity": null,
+    "hardenedRuntime": false,
+    "extendInfo": {
+      "NSMicrophoneUsageDescription": "NOVA uses your microphone for private, offline speech recognition.",
+      "NSAppTransportSecurity": {
+        "NSAllowsArbitraryLoads": false,
+        "NSAllowsLocalNetworking": true
+      }
+    },
+    "minimumSystemVersion": "15.0"
+  },
+  "dmg": {
+    "artifactName": "NOVA-Standard-${version}-macOS-${arch}.${ext}"
+  },
+  "afterPack": "./packaging/after-pack.cjs"
+}

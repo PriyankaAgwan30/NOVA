@@ -1,3 +1,4 @@
+import Icon from '../ui/Icon';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -241,17 +242,9 @@ export default function VoiceControls({
     }
   }
 
-  const buttonStyle = {
-    padding: '0.6rem 1rem',
-    border: '1px solid #374151',
-    borderRadius: '8px',
-    background: '#1f2937',
-    color: '#f9fafb',
-    cursor: 'pointer',
-  };
 
   const labels = {
-    idle: 'Voice ready',
+    idle: '',
     requesting: 'Requesting microphone...',
     recording: 'Listening...',
     transcribing: 'Recognizing speech locally...',
@@ -260,21 +253,12 @@ export default function VoiceControls({
   };
 
   return (
-    <div style={{ padding: '0.5rem 1rem' }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75rem',
-        flexWrap: 'wrap',
-      }}>
+    <div className="nova-voice-controls">
+      <div className="nova-voice-toolbar">
         <button
-          style={{
-            ...buttonStyle,
-            background:
-              status === 'recording'
-                ? '#991b1b'
-                : '#1f2937',
-          }}
+          className={
+            `nova-voice-button ${status === 'recording' ? 'recording' : ''}`
+          }
           disabled={
             status !== 'recording' &&
             (disabled || status !== 'idle')
@@ -285,13 +269,16 @@ export default function VoiceControls({
               : startRecording
           }
         >
-          {status === 'recording'
-            ? '■ Stop recording'
-            : '🎤 Speak'}
+          <Icon
+            name={status === 'recording' ? 'stop' : 'mic'}
+            size={17}
+          />
+
+          {status === 'recording' ? 'Stop recording' : 'Speak'}
         </button>
 
         <button
-          style={buttonStyle}
+          className="nova-voice-button"
           disabled={
             status !== 'playing' &&
             (disabled || status !== 'idle' || !lastResponse)
@@ -305,24 +292,21 @@ export default function VoiceControls({
               : speakResponse
           }
         >
-          {status === 'playing'
-            ? '■ Stop speaking'
-            : '🔊 Read response'}
+          <Icon
+            name={status === 'playing' ? 'stop' : 'speaker'}
+            size={17}
+          />
+
+          {status === 'playing' ? 'Stop speaking' : 'Read response'}
         </button>
 
-        <span
-          role="status"
-          style={{ color: '#9ca3af', fontSize: '0.85rem' }}
-        >
+        <span className="nova-voice-status" role="status">
           {labels[status]}
         </span>
       </div>
 
       {error && (
-        <div role="alert" style={{
-          color: '#fca5a5',
-          marginTop: '0.5rem',
-        }}>
+        <div role="alert" className="nova-voice-error">
           {error}
         </div>
       )}

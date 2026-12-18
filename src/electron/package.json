@@ -6,7 +6,9 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "electron .",
-    "dev": "electron ."
+    "dev": "electron .",
+    "pack:mac": "electron-builder --config ../../deployment/packaging/electron-builder-macos.json --mac --arm64 --dir",
+    "dist:mac": "electron-builder --config ../../deployment/packaging/electron-builder-macos.json --mac dmg --arm64"
   },
   "keywords": [],
   "author": "",
@@ -14,6 +16,7 @@
   "type": "commonjs",
   "private": true,
   "devDependencies": {
-    "electron": "45.6.0"
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
   }
 }

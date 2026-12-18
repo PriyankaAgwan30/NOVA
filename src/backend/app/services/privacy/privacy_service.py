@@ -108,8 +108,15 @@ def get_privacy_status():
         / "Application Support"
     )
 
-    vault = base / "Nova-Vault"
-    legacy = base / "Nova-Demo"
+    packaged = os.environ.get("NOVA_PACKAGED_MODE") == "1"
+
+    vault = base / (
+        "Nova-Desktop-Vault" if packaged else "Nova-Vault"
+    )
+
+    legacy = base / (
+        "Nova-Desktop-Legacy" if packaged else "Nova-Demo"
+    )
     key = vault / "volume.key"
 
     desktop = (

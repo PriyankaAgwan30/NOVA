@@ -35,3 +35,29 @@ contextBridge.exposeInMainWorld(
       ),
   })
 );
+
+
+contextBridge.exposeInMainWorld(
+  'novaLifecycle',
+  Object.freeze({
+    onClosureRequest: callback => {
+      const listener = (_event, id) => callback(id);
+
+      ipcRenderer.on('nova:closure-request', listener);
+
+      return () => {
+        ipcRenderer.removeListener(
+          'nova:closure-request',
+          listener
+        );
+      };
+    },
+
+    respond: (id, allow) =>
+      ipcRenderer.invoke(
+        'nova:closure-response',
+        id,
+        allow
+      ),
+  })
+);

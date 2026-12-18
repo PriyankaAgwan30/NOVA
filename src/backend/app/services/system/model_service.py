@@ -2,6 +2,12 @@ import httpx
 
 from app.core.config import settings
 from app.services.system.hardware_service import HardwareService
+from app.services.system.inference_policy import (
+    MODEL_CONTEXT_LIMITS,
+    resolve_inference_policy,
+    ModelCompatibilityError,
+)
+
 
 
 GIB = 1024 ** 3
@@ -15,7 +21,10 @@ class ModelService:
         profile = hardware_service.get_system_profile()
 
         ram = profile["hardware"]["ram_gb"]
-        recommended = profile["recommendation"]["recommended_model"]
+        recommendation = profile["recommendation"]
+        recommended = recommendation["recommended_model"]
+        supported = recommendation["supported"]
+        budget = recommendation["model_memory_budget_gib"]
 
         async with httpx.AsyncClient(
             timeout=5,
@@ -40,9 +49,6 @@ class ModelService:
 
             size_gib = size / GIB
 
-            # Preliminary memory budget, not a measured requirement.
-            budget = ram * 0.65 if ram else 0
-
             remote = bool(
                 item.get("remote_host")
                 or item.get("remote_model")
@@ -52,6 +58,14 @@ class ModelService:
 
             if remote:
                 compatibility = "Cloud model blocked"
+                suitable = False
+
+            elif name not in MODEL_CONTEXT_LIMITS:
+                compatibility = "Model not configured for NOVA"
+                suitable = False
+
+            elif not supported:
+                compatibility = "Unsupported hardware"
                 suitable = False
 
             elif not ram or size <= 0:
@@ -116,5 +130,34 @@ class ModelService:
                 for model in models
             ),
             "automatic_download": False,
+            "context_window_limit": recommendation.get(
+                "context_window"
+            ),
+            "memory_budget_gib": budget,
+            "runtime_validated": False,
             "assessment": "preliminary",
         }
+
+
+    async def get_inference_policy(
+        self,
+        model_name=None,
+    ) -> dict:
+        inventory = await self.get_models()
+
+        selected = (
+            model_name
+            if model_name is not None
+            else inventory["selected_model"]
+        )
+
+        if not selected:
+            raise ModelCompatibilityError(
+                "No compatible local model is available."
+            )
+
+        return resolve_inference_policy(
+            inventory["profile"]["hardware"],
+            selected,
+            inventory["models"],
+        )

@@ -5,6 +5,9 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.services.system.model_service import ModelService
+
+
 
 class OllamaProvider:
 
@@ -41,11 +44,21 @@ class OllamaProvider:
             follow_redirects=False,
         )
 
-    def _options(self):
+    async def _options(self, model_name):
+        policy = await ModelService().get_inference_policy(
+            model_name
+        )
+
         return {
             "temperature": self.temperature,
-            "num_predict": self.max_tokens,
-            "num_ctx": self.context_window,
+            "num_predict": min(
+                self.max_tokens,
+                policy["num_predict"],
+            ),
+            "num_ctx": min(
+                self.context_window,
+                policy["num_ctx"],
+            ),
         }
 
     async def generate(
@@ -58,7 +71,7 @@ class OllamaProvider:
             "model": model or self.model_name,
             "prompt": message,
             "stream": False,
-            "options": self._options(),
+            "options": await self._options(model or self.model_name),
             "keep_alive": "10m",
         }
 
@@ -90,7 +103,7 @@ class OllamaProvider:
             "model": model or self.model_name,
             "messages": messages,
             "stream": False,
-            "options": self._options(),
+            "options": await self._options(model or self.model_name),
             "keep_alive": "10m",
         }
 
@@ -121,7 +134,7 @@ class OllamaProvider:
             "model": self.model_name,
             "prompt": message,
             "stream": True,
-            "options": self._options(),
+            "options": await self._options(self.model_name),
             "keep_alive": "10m",
         }
 

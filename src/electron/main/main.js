@@ -1,3 +1,10 @@
+const {
+  requestClosure,
+  registerClosureIPC,
+  isClosureApproved,
+  resetClosureApproval,
+} = require('../utils/closureManager');
+
 const { openVault, closeVault } = require('../utils/vaultManager');
 const { migrateVaultData } = require('../utils/vaultMigration');
 
@@ -35,6 +42,35 @@ const {
 
 app.setName('NOVA');
 
+if (app.isPackaged) {
+  const path = require('path');
+  const fs = require('fs');
+
+  const userDataDir = path.join(
+    app.getPath('appData'),
+    'Nova-Desktop'
+  );
+
+  fs.mkdirSync(userDataDir, {
+    recursive: true,
+    mode: 0o700,
+  });
+
+  const info = fs.lstatSync(userDataDir);
+
+  if (
+    !info.isDirectory() ||
+    info.isSymbolicLink() ||
+    info.uid !== process.getuid()
+  ) {
+    throw new Error('Invalid packaged application storage.');
+  }
+
+  fs.chmodSync(userDataDir, 0o700);
+
+  app.setPath('userData', userDataDir);
+}
+
 let ready = false;
 let shuttingDown = false;
 let shutdownComplete = false;
@@ -68,7 +104,6 @@ function configureMenu() {
     {
       label: 'View',
       submenu: [
-        { role: 'reload' },
         { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
@@ -155,6 +190,7 @@ async function initialize() {
     configureMenu();
 
     registerIPC();
+    registerClosureIPC();
 
     registerActionGateway();
     registerBackendRequestGuard();
@@ -269,6 +305,13 @@ if (!gotLock) {
 
     if (shuttingDown) return;
 
+    const win = BrowserWindow.getAllWindows()[0];
+
+    if (win && !isClosureApproved()) {
+      requestClosure(win);
+      return;
+    }
+
     shuttingDown = true;
 
     (async () => {
@@ -298,6 +341,7 @@ if (!gotLock) {
           error.message
         );
 
+        resetClosureApproval();
         shuttingDown = false;
         ready = false;
 

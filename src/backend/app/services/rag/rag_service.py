@@ -66,7 +66,7 @@ Answer: The project color is blue. [S1]
     ):
         self.retriever = retriever or SemanticRetriever()
         self.llm_service = llm_service or LLMService()
-        self.model = settings.model_name
+        self.model = settings.nova_rag_model
 
     def extract_keywords(
         self,

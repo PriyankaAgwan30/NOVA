@@ -1,3 +1,8 @@
+import SettingsPage from '../../pages/SettingsPage';
+
+import Sidebar from '../ui/Sidebar';
+import WelcomeScreen from '../ui/WelcomeScreen';
+import '../../styles/workspace.css';
 
 import ActionApproval from '../actions/ActionApproval';
 import ActionResult from '../actions/ActionResult';
@@ -17,19 +22,22 @@ import ModelSelector from './ModelSelector';
 import TypingIndicator from './TypingIndicator';
 import VoiceControls from '../voice/VoiceControls';
 import DocumentsPage from '../../pages/DocumentsPage';
-import ActionsPage from '../../pages/ActionsPage';
-import SystemPage from '../../pages/SystemPage';
-import MemoryPage from '../../pages/MemoryPage';
-import PrivacyPage from '../../pages/PrivacyPage';
 import { memoryApi } from '../../services/memoryApi';
 import { conversationApi } from '../../services/conversationApi';
 import ConversationHistory from '../conversation/ConversationHistory';
+import SaveConversationDialog from '../conversation/SaveConversationDialog';
 
 const MAX_HISTORY = 8;
 const MAX_MESSAGE_LENGTH = 4000;
 
 export default function ChatWindow() {
   const [activePage, setActivePage] = useState('chat');
+  const [settingsBusy, setSettingsBusy] = useState(false);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+
+  const [actionMode, setActionMode] = useState(false);
 
   const [actionPending, setActionPending] = useState(null);
   const [actionResult, setActionResult] = useState(null);
@@ -38,11 +46,19 @@ export default function ChatWindow() {
   const actionLock = useRef(false);
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
-  const [historyEnabled, setHistoryEnabled] = useState(false);
+  const [savedMessageCount, setSavedMessageCount] = useState(0);
+  const [leaveRequest, setLeaveRequest] = useState(null);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const saveLock = useRef(false);
+  const saveIdRef = useRef(null);
+
+  const hasUnsavedMessages =
+    messages.length > savedMessageCount;
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyMutationBusy, setHistoryMutationBusy] = useState(false);
   const [historyNotice, setHistoryNotice] = useState('');
-  const [detached, setDetached] = useState(false);
   const [input, setInput] = useState('');
   const [models, setModels] = useState([]);
   const [selectedModel, setSelectedModel] = useState('');
@@ -108,7 +124,7 @@ export default function ChatWindow() {
           setModels([]);
           setSelectedModel('');
           setModelError(
-            'Unable to load local models. Check Ollama.'
+            'AI models are unavailable. Try restarting NOVA.'
           );
         }
       }
@@ -144,8 +160,12 @@ export default function ChatWindow() {
     }
   }
 
-  async function openConversation(id) {
-    if (actionLock.current || actionPending) return;
+  async function loadConversation(id) {
+    if (
+      settingsBusy ||
+      actionLock.current ||
+      actionPending
+    ) return;
 
     setActionResult(null);
     if (
@@ -161,13 +181,15 @@ export default function ChatWindow() {
     try {
       const conversation = await conversationApi.get(id);
 
+      setActionMode(false);
       setConversationId(conversation.id);
       setMessages(conversation.messages);
       setInput('');
       setError('');
       setMemoryProposals([]);
       setMemoryNotice('');
-      setDetached(false);
+      setSavedMessageCount(conversation.messages.length);
+      saveIdRef.current = conversation.id;
 
       if (models.includes(conversation.model)) {
         setSelectedModel(conversation.model);
@@ -178,6 +200,8 @@ export default function ChatWindow() {
       }
 
       setActivePage('chat');
+    } catch {
+      setHistoryNotice('Unable to open the saved conversation.');
     } finally {
       setHistoryBusy(false);
     }
@@ -185,7 +209,12 @@ export default function ChatWindow() {
 
   function handleConversationDeleted(id) {
     if (id === null || id === conversationId) {
-      startNewChat();
+      // Preserve only messages that have not previously been saved.
+      setMessages(previous => previous.slice(savedMessageCount));
+      setConversationId(null);
+      setSavedMessageCount(0);
+      saveIdRef.current = null;
+      setHistoryNotice('Saved conversation history deleted.');
     }
   }
 
@@ -250,24 +279,36 @@ export default function ChatWindow() {
   const sendMessage = async () => {
     const userMessage = input.trim();
 
-    if (actionBusy || actionPending) return;
+    if (
+      !userMessage ||
+      leaveRequest ||
+      saveLock.current ||
+      historyMutationBusy ||
+      actionBusy ||
+      actionPending ||
+      settingsBusy ||
+      activePage !== 'chat'
+    ) return;
 
     const actionMatch = userMessage.match(
       /^action\s*:\s*(.+)$/is
     );
 
-    if (actionMatch) {
+    if (actionMode || actionMatch) {
+      const command = actionMatch
+        ? actionMatch[1]
+        : userMessage;
       if (backendStatus !== 'online') {
-        setError('Nova backend is unavailable.');
+        setError('NOVA is not ready. Please try again.');
         return;
       }
 
-      if (actionMatch[1].length > 300) {
+      if (command.length > 300) {
         setError('Action commands must not exceed 300 characters.');
         return;
       }
 
-      await requestComputerAction(actionMatch[1]);
+      await requestComputerAction(command);
       return;
     }
 
@@ -285,7 +326,7 @@ export default function ChatWindow() {
     }
 
     if (backendStatus !== 'online') {
-      setError('Nova backend is unavailable.');
+      setError('NOVA is not ready. Please try again.');
       return;
     }
 
@@ -336,37 +377,12 @@ export default function ChatWindow() {
         {
           role: 'assistant',
           content: response.data.response,
+          model: response.data.model || selectedModel,
           memoriesUsed: response.data.memories_used || [],
         },
       ]);
 
-      if (historyEnabled && !detached) {
-        try {
-          const result = await conversationApi.saveTurn(
-            conversationId,
-            userMessage,
-            response.data.response,
-            response.data.model || selectedModel
-          );
-
-          if (result.saved) {
-            setConversationId(result.conversation.id);
-            setHistoryRefresh(previous => previous + 1);
-          } else {
-            setDetached(true);
-            setHistoryNotice(
-              'History is disabled. This chat is no longer being saved.'
-            );
-          }
-        } catch {
-          setDetached(true);
-          setHistoryNotice(
-            'Response generated, but saving failed. Start a new chat to resume saving.'
-          );
-        }
-      } else {
-        setDetached(true);
-      }
+      // Conversation remains in memory until explicitly saved.
 
       try {
         const proposals = await memoryApi.propose(userMessage);
@@ -385,7 +401,7 @@ export default function ChatWindow() {
       if (status === 422) {
         setError('Invalid message or conversation history.');
       } else if (status === 503) {
-        setError('Local Ollama server is unavailable.');
+        setError('The AI model is unavailable. Please try again.');
       } else if (
         status === 504 ||
         err.code === 'ECONNABORTED'
@@ -407,8 +423,12 @@ export default function ChatWindow() {
   };
 
   // Reset current conversation
-  const startNewChat = () => {
-    if (actionLock.current || actionPending) return;
+  const resetConversation = () => {
+    if (
+      settingsBusy ||
+      actionLock.current ||
+      actionPending
+    ) return;
 
     setActionResult(null);
     if (
@@ -418,8 +438,11 @@ export default function ChatWindow() {
       historyBusy
     ) return;
 
+    setActionMode(false);
     setConversationId(null);
-    setDetached(false);
+    setSavedMessageCount(0);
+    saveIdRef.current = null;
+    setActivePage('chat');
     setHistoryNotice('');
     setMessages([]);
     setInput('');
@@ -427,6 +450,150 @@ export default function ChatWindow() {
     setMemoryProposals([]);
     setMemoryNotice('');
   };
+
+  function requestLeave(request) {
+    if (
+      navigationLocked ||
+      generatingRef.current ||
+      actionLock.current ||
+      saveLock.current
+    ) return;
+
+    if (hasUnsavedMessages || input.trim()) {
+      setSaveError('');
+      setLeaveRequest(request);
+      return;
+    }
+
+    completeLeave(request);
+  }
+
+  async function respondToClosure(id, allow) {
+    try {
+      const accepted = await window.novaLifecycle.respond(
+        id,
+        allow
+      );
+
+      if (!accepted) {
+        setHistoryNotice(
+          'Closure request expired. Please retry quitting.'
+        );
+      }
+    } catch {
+      setHistoryNotice(
+        'Unable to complete the closure request.'
+      );
+    }
+  }
+
+  function completeLeave(request) {
+    if (request.type === 'new') {
+      resetConversation();
+    } else if (request.type === 'open') {
+      loadConversation(request.id);
+    } else if (request.type === 'quit') {
+      respondToClosure(request.id, true);
+    }
+  }
+
+  function startNewChat() {
+    requestLeave({ type: 'new' });
+  }
+
+  function openConversation(id) {
+    if (id === conversationId) {
+      setActivePage('chat');
+      return;
+    }
+
+    requestLeave({ type: 'open', id });
+  }
+
+  async function saveAndLeave() {
+    if (!leaveRequest || saveLock.current) return;
+
+    if (input.trim()) {
+      setSaveError(
+        'An unsent message is still in the composer. ' +
+        'Cancel and send it first, or choose to leave without saving.'
+      );
+      return;
+    }
+
+    if (!hasUnsavedMessages) {
+      setSaveError('There are no new completed messages to save.');
+      return;
+    }
+
+    saveLock.current = true;
+    setSaveBusy(true);
+    setSaveError('');
+
+    try {
+      const id =
+        conversationId ||
+        saveIdRef.current ||
+        crypto.randomUUID();
+
+      saveIdRef.current = id;
+
+      const model =
+        [...messages].reverse().find(
+          message => message.role === 'assistant' && message.model
+        )?.model || selectedModel;
+
+      if (!model) {
+        throw new Error('No model information available.');
+      }
+
+      const result = await conversationApi.saveConversation(
+        id,
+        messages,
+        model
+      );
+
+      if (result?.saved !== true) {
+        throw new Error('Saving was not confirmed.');
+      }
+
+      setConversationId(id);
+      setSavedMessageCount(messages.length);
+      setHistoryRefresh(previous => previous + 1);
+
+      const request = leaveRequest;
+      setLeaveRequest(null);
+      completeLeave(request);
+    } catch {
+      setSaveError(
+        'Unable to save this conversation. ' +
+        'Your messages are still available. Please retry or cancel.'
+      );
+    } finally {
+      saveLock.current = false;
+      setSaveBusy(false);
+    }
+  }
+
+  function discardAndLeave() {
+    if (!leaveRequest || saveLock.current) return;
+
+    const request = leaveRequest;
+    setLeaveRequest(null);
+    setSaveError('');
+    completeLeave(request);
+  }
+
+  function cancelLeave() {
+    if (saveLock.current) return;
+
+    if (leaveRequest?.type === 'quit') {
+      respondToClosure(leaveRequest.id, false);
+    }
+
+    setLeaveRequest(null);
+    setSaveError('');
+  }
 
   const handleKeyDown = (event) => {
     if (
@@ -439,469 +606,293 @@ export default function ChatWindow() {
     }
   };
 
+
+  const navigationLocked =
+    !!leaveRequest ||
+    saveBusy ||
+    settingsBusy ||
+    isGenerating ||
+    voiceBusy ||
+    memoryBusy ||
+    historyBusy ||
+    historyMutationBusy ||
+    actionBusy ||
+    !!actionPending;
+
+  useEffect(() => {
+    if (!window.novaLifecycle) return;
+
+    return window.novaLifecycle.onClosureRequest(id => {
+      if (
+        navigationLocked ||
+        generatingRef.current ||
+        actionLock.current ||
+        saveLock.current
+      ) {
+        respondToClosure(id, false);
+        setHistoryNotice(
+          'Finish the current operation before quitting NOVA.'
+        );
+        return;
+      }
+
+      requestLeave({ type: 'quit', id });
+    });
+  });
+
+  const chatDisabled =
+    navigationLocked ||
+    backendStatus !== 'online' ||
+    !selectedModel;
+
+  const pageTitles = {
+    chat: 'NOVA',
+    documents: 'Documents',
+    settings: 'Settings',
+  };
+
   const statusLabel =
     backendStatus === 'online'
-      ? 'Backend Online'
+      ? 'Ready'
       : backendStatus === 'checking'
-        ? 'Connecting...'
-        : 'Backend Offline';
-
-  const statusColor =
-    backendStatus === 'online'
-      ? '#4ade80'
-      : backendStatus === 'checking'
-        ? '#fbbf24'
-        : '#f87171';
+        ? 'Starting NOVA...'
+        : 'Unavailable';
 
   return (
-    <div
-      style={{
-        height: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        background: '#030712',
-        color: '#f9fafb',
-        fontFamily: 'system-ui, sans-serif',
-      }}
-    >
-      {/* Header */}
-      <header
-        style={{
-          padding: '1rem 1.25rem',
-          borderBottom: '1px solid #374151',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
+    <div className="nova-workspace">
+      <SaveConversationDialog
+        open={!!leaveRequest}
+        busy={saveBusy}
+        error={saveError}
+        onSave={saveAndLeave}
+        onDiscard={discardAndLeave}
+        onCancel={cancelLeave}
+      />
+      <Sidebar
+        activePage={activePage}
+        onNavigate={setActivePage}
+        disabled={navigationLocked}
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed(previous => !previous)}
+        onNewChat={startNewChat}
       >
-        <div>
-          <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>
-            Nova AI
-          </div>
+        <ConversationHistory
+          activeId={conversationId}
+          refreshKey={historyRefresh}
+          disabled={navigationLocked}
+          online={backendStatus === 'online'}
+          onOpen={openConversation}
+          onDeleted={handleConversationDeleted}
+          onBusyChange={setHistoryMutationBusy}
+        />
+      </Sidebar>
 
-          <div style={{ color: '#9ca3af', fontSize: '0.85rem' }}>
-            Local AI · Privacy-first workspace
-          </div>
-        </div>
-
-        <div style={{ color: statusColor }}>
-          {statusLabel}
-        </div>
-      </header>
-
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-
-        {/* Sidebar */}
-        <aside
-          style={{
-            width: '220px',
-            flexShrink: 0,
-            padding: '1rem',
-            background: '#111827',
-            borderRight: '1px solid #374151',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-            overflowY: 'auto',
-          }}
-        >
-          <button
-            onClick={() => {
-              startNewChat();
-              setActivePage('chat');
-            }}
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              background: '#2563eb',
-              color: '#ffffff',
-              border: 'none',
-              cursor: isGenerating ? 'not-allowed' : 'pointer',
-              fontWeight: 600,
-            }}
-          >
-            + New Chat
-          </button>
-
-          <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
-            onClick={() => setActivePage('chat')}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              border: 'none',
-              textAlign: 'left',
-              color: '#f9fafb',
-              cursor: 'pointer',
-              background:
-                activePage === 'chat'
-                  ? '#1f2937'
-                  : 'transparent',
-            }}
-          >
-            Chat
-          </button>
-
-          <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
-            onClick={() => setActivePage('documents')}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              border: 'none',
-              textAlign: 'left',
-              color: '#f9fafb',
-              cursor: 'pointer',
-              background:
-                activePage === 'documents'
-                  ? '#1f2937'
-                  : 'transparent',
-            }}
-          >
-            Documents
-          </button>
-
-          <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
-            onClick={() => setActivePage('actions')}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              border: 'none',
-              textAlign: 'left',
-              color: '#f9fafb',
-              cursor: 'pointer',
-              background:
-                activePage === 'actions'
-                  ? '#1f2937'
-                  : 'transparent',
-            }}
-          >
-            Computer Control
-          </button>
-
-          <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
-            onClick={() => setActivePage('system')}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              border: 'none',
-              textAlign: 'left',
-              color: '#f9fafb',
-              cursor: 'pointer',
-              background:
-                activePage === 'system'
-                  ? '#1f2937'
-                  : 'transparent',
-            }}
-          >
-            System & Models
-          </button>
-
-          <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
-            onClick={() => setActivePage('memory')}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              border: 'none',
-              textAlign: 'left',
-              color: '#f9fafb',
-              cursor: 'pointer',
-              background:
-                activePage === 'memory'
-                  ? '#1f2937'
-                  : 'transparent',
-            }}
-          >
-            Memory
-          </button>
-
-          <button
-            disabled={isGenerating || voiceBusy || memoryBusy || historyBusy || actionBusy || !!actionPending}
-            onClick={() => setActivePage('privacy')}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              border: 'none',
-              textAlign: 'left',
-              color: '#f9fafb',
-              cursor: 'pointer',
-              background:
-                activePage === 'privacy'
-                  ? '#1f2937'
-                  : 'transparent',
-            }}
-          >
-            Privacy & Security
-          </button>
-
-          <ConversationHistory
-            activeId={conversationId}
-            refreshKey={historyRefresh}
-            disabled={
-              isGenerating ||
-              actionBusy ||
-              !!actionPending ||
-              voiceBusy ||
-              memoryBusy ||
-              historyBusy
-            }
-            online={backendStatus === 'online'}
-            onOpen={openConversation}
-            onDeleted={handleConversationDeleted}
-            onSettingsChanged={setHistoryEnabled}
-          />
-
-          <div
-            style={{
-              marginTop: 'auto',
-              color: '#9ca3af',
-              fontSize: '0.8rem',
-            }}
-          >
-            Local language model
-          </div>
-        </aside>
-
-        {/* Documents workspace */}
-        {activePage === 'documents' && (
-          <DocumentsPage />
-        )}
-
-        {activePage === 'actions' && (
-          <ActionsPage />
-        )}
-
-        {activePage === 'system' && (
-          <SystemPage />
-        )}
-
-        {activePage === 'memory' && (
-          <MemoryPage />
-        )}
-
-        {activePage === 'privacy' && (
-          <PrivacyPage onNavigate={setActivePage} />
-        )}
-
-        {/* Main chat area */}
-        <main
-          style={{
-            flex: 1,
-            minWidth: 0,
-            display:
-              activePage === 'chat' ? 'flex' : 'none',
-            flexDirection: 'column',
-          }}
-        >
-          <div
-            style={{
-              padding: '0.75rem 1rem',
-              borderBottom: '1px solid #374151',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1rem',
-            }}
-          >
-            <span style={{ color: '#9ca3af' }}>Local model:</span>
-
-            <ModelSelector
-              value={selectedModel}
-              options={models}
-              disabled={isGenerating || voiceBusy || historyBusy || models.length === 0}
-              onChange={(event) =>
-                setSelectedModel(event.target.value)
-              }
-            />
-          </div>
-
-          <div
-            style={{
-              flex: 1,
-              overflowY: 'auto',
-              padding: '1.25rem',
-            }}
-          >
-            {messages.length === 0 && (
-              <div
-                style={{
-                  textAlign: 'center',
-                  marginTop: '12vh',
-                  color: '#d1d5db',
-                }}
-              >
-                <h1 style={{ color: '#f9fafb' }}>
-                  Welcome to Nova
-                </h1>
-
-                <p>Your personal local AI assistant.</p>
-                <p>How can I help you today?</p>
-              </div>
-            )}
-
-            {messages.map((message, index) => (
-              <div key={index}>
-                <MessageBubble
-                  message={message.content}
-                  isUser={message.role === 'user'}
-                />
-
-                {message.memoriesUsed?.length > 0 && (
-                  <details className="memory-consent">
-                    <summary>
-                      Saved memory context
-                    </summary>
-                    {message.memoriesUsed.map(memory => (
-                      <p key={`${memory.memory_type}:${memory.id}`}>
-                        {memory.text}
-                      </p>
-                    ))}
-                  </details>
-                )}
-              </div>
-            ))}
-
-            {memoryProposals.map((proposal, index) => (
-              <div
-                className="memory-consent"
-                key={`${proposal.text}:${index}`}
-              >
-                <strong>Save this memory?</strong>
-                <p>{proposal.text}</p>
-
-                <div className="memory-row">
-                  <button
-                    disabled={memoryBusy || isGenerating}
-                    className="memory-primary"
-                    onClick={() => approveMemory(proposal, index)}
-                  >
-                    Save memory
-                  </button>
-
-                  <button
-                    disabled={memoryBusy}
-                    onClick={() => setMemoryProposals(previous =>
-                      previous.filter((_, i) => i !== index)
-                    )}
-                  >
-                    Don't save
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            {memoryNotice && (
-              <p role="status" className="memory-muted">
-                {memoryNotice}
-              </p>
-            )}
-
-            {historyNotice && (
-              <p role="status" className="memory-muted">
-                {historyNotice}
-              </p>
-            )}
-
-            <ActionApproval
-              pending={actionPending}
-              busy={actionBusy}
-              onRespond={respondToComputerAction}
-            />
-
-            <ActionResult result={actionResult} />
-
-            {actionBusy && <TypingIndicator />}
-
-            {isGenerating && <TypingIndicator />}
-
-            <div ref={bottomRef} />
-          </div>
-
-          {(error || modelError) && (
-            <div
-              role="alert"
-              style={{
-                margin: '0.5rem 1rem',
-                padding: '0.75rem',
-                background: '#450a0a',
-                border: '1px solid #991b1b',
-                borderRadius: '8px',
-                color: '#fecaca',
-              }}
-            >
-              {error || modelError}
+      <div className="nova-main">
+        <header className="nova-topbar">
+          <div className="nova-header-left">
+            <div className="nova-topbar-title">
+              {pageTitles[activePage]}
             </div>
+
+            {activePage === 'chat' && (
+              <ModelSelector
+                value={selectedModel}
+                options={models}
+                disabled={
+                  navigationLocked ||
+                  backendStatus !== 'online' ||
+                  models.length === 0
+                }
+                onChange={event =>
+                  setSelectedModel(event.target.value)
+                }
+              />
+            )}
+
+
+
+          </div>
+
+          <div
+            role="status"
+            className={`nova-connection ${backendStatus}`}
+          >
+            <span className="nova-connection-dot" />
+            {statusLabel}
+          </div>
+        </header>
+
+        <div className="nova-page-container">
+          {activePage === 'documents' && <DocumentsPage />}
+          {activePage === 'settings' && (
+            <SettingsPage
+              onNavigate={setActivePage}
+              onBusyChange={setSettingsBusy}
+            />
           )}
 
-          <div style={{
-            padding: '4px 16px',
-            color: '#9ca3af',
-            fontSize: '12px',
-          }}>
-            {historyEnabled && !detached
-              ? 'Chat history: saved locally'
-              : 'Chat history: not saving this session'}
-          </div>
-
-          <VoiceControls
-            disabled={
-              isGenerating ||
-              actionBusy ||
-              !!actionPending ||
-              historyBusy ||
-              memoryBusy ||
-              backendStatus !== 'online' ||
-              activePage !== 'chat'
-            }
-            onTranscript={(text) =>
-              setInput(previous =>
-                [previous, text]
-                  .filter(Boolean)
-                  .join(' ')
-                  .slice(0, MAX_MESSAGE_LENGTH)
-              )
-            }
-            lastResponse={
-              [...messages].reverse().find(
-                message => message.role === 'assistant'
-              )?.content || ''
-            }
-            onBusyChange={setVoiceBusy}
-          />
-
-          <MessageInput
-            value={input}
-            onChange={(event) =>
-              setInput(event.target.value.slice(0, MAX_MESSAGE_LENGTH))
-            }
-            onSend={sendMessage}
-            disabled={
-              isGenerating ||
-              actionBusy ||
-              !!actionPending ||
-              voiceBusy ||
-              historyBusy ||
-              memoryBusy ||
-              backendStatus !== 'online' ||
-              !selectedModel
-            }
-            onKeyDown={handleKeyDown}
-          />
-
-          <div
+          <main
+            className="nova-chat"
             style={{
-              textAlign: 'center',
-              color: '#6b7280',
-              fontSize: '0.75rem',
-              paddingBottom: '0.75rem',
+              display: activePage === 'chat' ? 'flex' : 'none',
             }}
           >
-            Nova uses a local AI model. Responses may contain errors.
-          </div>
-        </main>
+            <div className="nova-chat-scroll">
+              <div className="nova-chat-content">
+                {messages.length === 0 &&
+                  !actionPending &&
+                  !actionResult &&
+                  !actionBusy &&
+                  !isGenerating && (
+                  <WelcomeScreen
+                    disabled={chatDisabled}
+                    onPrompt={setInput}
+                  />
+                )}
+
+                {messages.map((message, index) => (
+                  <div key={index}>
+                    <MessageBubble
+                      message={message.content}
+                      isUser={message.role === 'user'}
+                    />
+
+                    {message.memoriesUsed?.length > 0 && (
+                      <details className="memory-consent">
+                        <summary>Saved memory context</summary>
+
+                        {message.memoriesUsed.map(memory => (
+                          <p key={`${memory.memory_type}:${memory.id}`}>
+                            {memory.text}
+                          </p>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                ))}
+
+                {memoryProposals.map((proposal, index) => (
+                  <div
+                    className="memory-consent"
+                    key={`${proposal.text}:${index}`}
+                  >
+                    <strong>Save this memory?</strong>
+                    <p>{proposal.text}</p>
+
+                    <div className="memory-row">
+                      <button
+                        disabled={memoryBusy || isGenerating}
+                        className="memory-primary"
+                        onClick={() => approveMemory(proposal, index)}
+                      >
+                        Save memory
+                      </button>
+
+                      <button
+                        disabled={memoryBusy}
+                        onClick={() => setMemoryProposals(previous =>
+                          previous.filter((_, i) => i !== index)
+                        )}
+                      >
+                        Don't save
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {memoryNotice && (
+                  <p role="status" className="memory-muted">
+                    {memoryNotice}
+                  </p>
+                )}
+
+                {historyNotice && (
+                  <p role="status" className="memory-muted">
+                    {historyNotice}
+                  </p>
+                )}
+
+                <ActionApproval
+                  pending={actionPending}
+                  busy={actionBusy}
+                  onRespond={respondToComputerAction}
+                />
+
+                <ActionResult result={actionResult} />
+
+                {(actionBusy || isGenerating) && <TypingIndicator />}
+
+                <div ref={bottomRef} />
+              </div>
+            </div>
+
+            <div className="nova-chat-footer">
+              {(error || modelError) && (
+                <div role="alert" className="nova-chat-error">
+                  {error || modelError}
+                </div>
+              )}
+
+              <div className="nova-history-status">
+                {hasUnsavedMessages
+                  ? 'Temporary chat · Not saved yet'
+                  : savedMessageCount > 0
+                    ? 'Conversation saved locally'
+                    : 'Private session · Save only with your permission'}
+              </div>
+
+              <MessageInput
+                value={input}
+                onChange={event =>
+                  setInput(event.target.value.slice(0, MAX_MESSAGE_LENGTH))
+                }
+                onSend={sendMessage}
+                disabled={chatDisabled}
+                onKeyDown={handleKeyDown}
+                onDocuments={() => {
+                  if (!navigationLocked) {
+                    setActivePage('documents');
+                  }
+                }}
+                actionMode={actionMode}
+                onToggleActionMode={() =>
+                  setActionMode(previous => !previous)
+                }
+                voiceControls={
+                  <VoiceControls
+                disabled={
+                  isGenerating ||
+                  actionBusy ||
+                  !!actionPending ||
+                  historyBusy ||
+                  memoryBusy ||
+                  backendStatus !== 'online' ||
+                  activePage !== 'chat'
+                }
+                onTranscript={text =>
+                  setInput(previous =>
+                    [previous, text]
+                      .filter(Boolean)
+                      .join(' ')
+                      .slice(0, MAX_MESSAGE_LENGTH)
+                  )
+                }
+                lastResponse={
+                  [...messages].reverse().find(
+                    message => message.role === 'assistant'
+                  )?.content || ''
+                }
+                onBusyChange={setVoiceBusy}
+              />
+                }
+              />
+
+              <div className="nova-chat-disclaimer">
+                Local AI · Responses may contain errors.
+              </div>
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );

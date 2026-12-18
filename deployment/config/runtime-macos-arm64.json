@@ -1,0 +1,393 @@
+{
+  "runtime": "ollama",
+  "version": "0.40.21",
+  "architecture": "arm64-compatible",
+  "entries": [
+    {
+      "path": "CPP_HTTPLIB_LICENSE",
+      "type": "file",
+      "size": 1075,
+      "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b"
+    },
+    {
+      "path": "DLPACK_LICENSE",
+      "type": "file",
+      "size": 11345,
+      "sha256": "3e8f6bc39276a586d60c8c5aaece2ff989262181cf2b3d2a128db58f97a9300c"
+    },
+    {
+      "path": "FMT_LICENSE",
+      "type": "file",
+      "size": 1431,
+      "sha256": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8"
+    },
+    {
+      "path": "GO_LICENSE",
+      "type": "file",
+      "size": 163159,
+      "sha256": "3d4141fbdef53a211326be2e0278e1b9959b4d848bcf727dd230636a3523c00c"
+    },
+    {
+      "path": "JSON_LICENSE.MIT",
+      "type": "file",
+      "size": 1076,
+      "sha256": "86b998c792894ccb911a1cb7994f7a9652894e7a094c0b5e45be2f553f45cf14"
+    },
+    {
+      "path": "LLAMA_CPP_LICENSE",
+      "type": "file",
+      "size": 1078,
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    {
+      "path": "LLAMA_CPP_VENDORS_LICENSE",
+      "type": "file",
+      "size": 7257,
+      "sha256": "eb17b411e39c75c4ac40916d66e39287ee9723b8bbe54daf020fc27acf670c11"
+    },
+    {
+      "path": "METAL_CPP_LICENSE.txt",
+      "type": "file",
+      "size": 11344,
+      "sha256": "f4e92c7fe2aa066e294c0da9d08683dc9fb741ee6e6debbfad99a0c96e07c1f2"
+    },
+    {
+      "path": "MLX_C_LICENSE",
+      "type": "file",
+      "size": 1067,
+      "sha256": "44326a4ea062241ae6fc26ee2ec90bdc81af7eb7b9d3966181b733fa69d42057"
+    },
+    {
+      "path": "MLX_LICENSE",
+      "type": "file",
+      "size": 1066,
+      "sha256": "ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01"
+    },
+    {
+      "path": "PICOJSON_LICENSE",
+      "type": "file",
+      "size": 1414,
+      "sha256": "52a7da16781b4b899382c9ddfcf059235cdee73e2f45cfd7402c2ae9a2e9d28d"
+    },
+    {
+      "path": "XGRAMMAR_LICENSE",
+      "type": "file",
+      "size": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "XGRAMMAR_NOTICE",
+      "type": "file",
+      "size": 54,
+      "sha256": "769c6907073c65801bfcfe3ce1c0e80bf0ae4e124e2769d4f026c038ad583c0f"
+    },
+    {
+      "path": "icon.icns",
+      "type": "file",
+      "size": 223821,
+      "sha256": "ef937ea24586ca907dd5e1e0921aec822f93dd67594cf873d946a678db5957d4"
+    },
+    {
+      "path": "libggml-base.1.1.1.dylib",
+      "type": "file",
+      "size": 842224,
+      "sha256": "ce1ad8cef483eb2539a270189c26cb649d9200b4655de2a8598eef7cb981ba02"
+    },
+    {
+      "path": "libggml-base.1.dylib",
+      "type": "symlink",
+      "target": "libggml-base.1.1.1.dylib"
+    },
+    {
+      "path": "libggml-base.dylib",
+      "type": "symlink",
+      "target": "libggml-base.1.dylib"
+    },
+    {
+      "path": "libggml-blas.so",
+      "type": "file",
+      "size": 52560,
+      "sha256": "1ac22956e16ee8b8aca1937fc783571d433adafcea838904a6ff24d453f717f9"
+    },
+    {
+      "path": "libggml-cpu-alderlake.so",
+      "type": "file",
+      "size": 1648736,
+      "sha256": "190c6bce2db54646d796e5cbcd4884eb3c08574fbe9b18653ff2c310537698e1"
+    },
+    {
+      "path": "libggml-cpu-cannonlake.so",
+      "type": "file",
+      "size": 1951008,
+      "sha256": "90b48f828e2d2f4e6a9eac35779d375e474d0c245ac0c521ce3b869466bac053"
+    },
+    {
+      "path": "libggml-cpu-cascadelake.so",
+      "type": "file",
+      "size": 1923504,
+      "sha256": "f65ebd1c4a1c406de54aec1370b2d45189f5eb7e133051f708200117d6646c77"
+    },
+    {
+      "path": "libggml-cpu-cooperlake.so",
+      "type": "file",
+      "size": 1923632,
+      "sha256": "e5609ba0833abefb49c88c02d7e0f8b688415ab25645947f5a2552ba963069bb"
+    },
+    {
+      "path": "libggml-cpu-haswell.so",
+      "type": "file",
+      "size": 1656992,
+      "sha256": "95f33429fe8f2b15dbbdce886373f015add84319fa468c7e6323dabc50f55ab1"
+    },
+    {
+      "path": "libggml-cpu-icelake.so",
+      "type": "file",
+      "size": 1931760,
+      "sha256": "4b09f732a935433e1205c459a273f8d5fffbe803efc1b1d286c54f6f189234da"
+    },
+    {
+      "path": "libggml-cpu-ivybridge.so",
+      "type": "file",
+      "size": 1501264,
+      "sha256": "10a00392cd42f0e7ec49b849686106566d1d38f2aef0a5f73b58b07d3db1bd5d"
+    },
+    {
+      "path": "libggml-cpu-piledriver.so",
+      "type": "file",
+      "size": 1509440,
+      "sha256": "9c57654e9c312245eac1dd40e2940827c61432f7ad78acff197b354513e336f5"
+    },
+    {
+      "path": "libggml-cpu-sandybridge.so",
+      "type": "file",
+      "size": 1491328,
+      "sha256": "9a5e4f4b7624f3b848ee8109ae88126969b74da034e02919237f8cb4b38ea125"
+    },
+    {
+      "path": "libggml-cpu-sapphirerapids.so",
+      "type": "file",
+      "size": 2166512,
+      "sha256": "92857d9e075608f3eeb9a7bef837b01be326ec373e925494af0494bc6e54e0d7"
+    },
+    {
+      "path": "libggml-cpu-skylakex.so",
+      "type": "file",
+      "size": 1942752,
+      "sha256": "9bc0d2499e48f3ac162068789afe6969eff8528b439efa9861d102d09ac52ec6"
+    },
+    {
+      "path": "libggml-cpu-sse42.so",
+      "type": "file",
+      "size": 1117584,
+      "sha256": "2fe30440a10f71b1ea499b46993b509f94cbd648f374bf3ec000db0b5a0903ff"
+    },
+    {
+      "path": "libggml-cpu-x64.so",
+      "type": "file",
+      "size": 1129968,
+      "sha256": "5caed79a6ad944038eaf896cf2260bed522f84cf3f711c6463682dc04181a4ce"
+    },
+    {
+      "path": "libggml-cpu-zen4.so",
+      "type": "file",
+      "size": 1931888,
+      "sha256": "478619138b77e41d77a180c61e6eaf24e29281e5def68dfa218d1570c0ad397e"
+    },
+    {
+      "path": "libggml.1.1.1.dylib",
+      "type": "file",
+      "size": 57728,
+      "sha256": "892a8d8e940cde292d82ddef8e905e96c0ab768736bcac49b58e72ca4a517670"
+    },
+    {
+      "path": "libggml.1.dylib",
+      "type": "symlink",
+      "target": "libggml.1.1.1.dylib"
+    },
+    {
+      "path": "libggml.dylib",
+      "type": "symlink",
+      "target": "libggml.1.dylib"
+    },
+    {
+      "path": "libllama-common.1.1.0.dylib",
+      "type": "file",
+      "size": 6092016,
+      "sha256": "9c188a0d9d11438bbd67fc7f052abc053ce07af6ef3e3851af3fc8ed5a7a43ed"
+    },
+    {
+      "path": "libllama-common.1.dylib",
+      "type": "symlink",
+      "target": "libllama-common.1.1.0.dylib"
+    },
+    {
+      "path": "libllama-common.dylib",
+      "type": "symlink",
+      "target": "libllama-common.1.dylib"
+    },
+    {
+      "path": "libllama-quantize-impl.dylib",
+      "type": "file",
+      "size": 108464,
+      "sha256": "a06b18638a3fdab0936380c9c3e195f36495ce417d2db408c10fd0ecbfbe960b"
+    },
+    {
+      "path": "libllama-server-impl.dylib",
+      "type": "file",
+      "size": 4419680,
+      "sha256": "af29aed597fda9068d3ae3f2defdf04331f88d96856c53ee2a63b24314e71fe2"
+    },
+    {
+      "path": "libllama.1.1.0.dylib",
+      "type": "file",
+      "size": 4862096,
+      "sha256": "dbf26a44a4836bf70febd716da1cb4fdc58e1c922ff4c2bfdee150e8cc9e2a54"
+    },
+    {
+      "path": "libllama.1.dylib",
+      "type": "symlink",
+      "target": "libllama.1.1.0.dylib"
+    },
+    {
+      "path": "libllama.dylib",
+      "type": "symlink",
+      "target": "libllama.1.dylib"
+    },
+    {
+      "path": "libmtmd.1.1.0.dylib",
+      "type": "file",
+      "size": 2442480,
+      "sha256": "d25e892f042987deafb6e92c60668436a6ea3b3c5ded51b9f88edf48c399ddd1"
+    },
+    {
+      "path": "libmtmd.1.dylib",
+      "type": "symlink",
+      "target": "libmtmd.1.1.0.dylib"
+    },
+    {
+      "path": "libmtmd.dylib",
+      "type": "symlink",
+      "target": "libmtmd.1.dylib"
+    },
+    {
+      "path": "llama-quantize",
+      "type": "file",
+      "size": 12894144,
+      "sha256": "ff1b7c66191370d4dcfb2e1ea68a02419ad94a10c440cda540de9b8ef944c6f7"
+    },
+    {
+      "path": "llama-server",
+      "type": "file",
+      "size": 21939744,
+      "sha256": "6b4a17e267855495cfe0f5c0eda326961860e7078a8086b58c106059c2911b21"
+    },
+    {
+      "path": "mlx_metal_v3/libmlx.dylib",
+      "type": "file",
+      "size": 50069888,
+      "sha256": "390eda5dbb881e14e2fde0a9a2fa0e121991438b2df03b219fdb0493ddbd98b4"
+    },
+    {
+      "path": "mlx_metal_v3/libmlxc.dylib",
+      "type": "file",
+      "size": 2086144,
+      "sha256": "a158b6ef3fccf15be55ba9646ef9de213d97a8fde7f3095fb0dd299f8a8fd48b"
+    },
+    {
+      "path": "mlx_metal_v3/libollama_xgrammar.dylib",
+      "type": "file",
+      "size": 5192592,
+      "sha256": "ef3e4dbf6860c367e6cdd839821ef8bc2fe772aa901f2b0bfd999a3db794d447"
+    },
+    {
+      "path": "mlx_metal_v3/mlx.metallib",
+      "type": "file",
+      "size": 153343024,
+      "sha256": "a08600ebd47bb5e9a67cc16128cc59626af63bde73efbbac6be6c8e0ed06df2a"
+    },
+    {
+      "path": "mlx_metal_v4/libjaccl.dylib",
+      "type": "file",
+      "size": 2520240,
+      "sha256": "243a6b7510885fb2a12e82a496f095f3e939eebbac3938c45068a9a0bc0a624a"
+    },
+    {
+      "path": "mlx_metal_v4/libmlx.dylib",
+      "type": "file",
+      "size": 21809760,
+      "sha256": "2747ccaf4c22ea331631e7cd07a9a5d784596b842c658a652b4ceab7a2d5526e"
+    },
+    {
+      "path": "mlx_metal_v4/libmlxc.dylib",
+      "type": "file",
+      "size": 1037456,
+      "sha256": "8542661a05b3ab2806da796e31db1582b8b4640fe9eddc8924aa8a05e2331958"
+    },
+    {
+      "path": "mlx_metal_v4/libollama_xgrammar.dylib",
+      "type": "file",
+      "size": 2489552,
+      "sha256": "af167d817758f5498e28ef51881abd4842db6a7471f0338be405d9e7108cbe54"
+    },
+    {
+      "path": "mlx_metal_v4/mlx.metallib",
+      "type": "file",
+      "size": 225665488,
+      "sha256": "3e8eb0ce14b28713477012d099af31bcfb4ebe1de7a8599e122cbc1a94f3fad1"
+    },
+    {
+      "path": "ollama",
+      "type": "file",
+      "size": 80106960,
+      "sha256": "758fbe35a07d7fa57bbb78fb4305e3906ae754254392bd2a45bb6413177d387e"
+    },
+    {
+      "path": "ollama.png",
+      "type": "file",
+      "size": 374,
+      "sha256": "d85fe112a4fe61cd50e89620fab0be15a32288ac6aa0c8254264cf2e7cb9b996"
+    },
+    {
+      "path": "ollama@2x.png",
+      "type": "file",
+      "size": 661,
+      "sha256": "af00875286b830a985d061d5a821dc596fc95a1818787da0e5298a731d1b6548"
+    },
+    {
+      "path": "ollamaDark.png",
+      "type": "file",
+      "size": 363,
+      "sha256": "ca524640b9570671f3c50c05bb5e08c618e2d33f15fe18e9cd792f8c9a7ff3e3"
+    },
+    {
+      "path": "ollamaDark@2x.png",
+      "type": "file",
+      "size": 745,
+      "sha256": "23f5856917baf4eefe9838795b0169d7837fb380c840cc3aad159408100dcd73"
+    },
+    {
+      "path": "ollamaUpdate.png",
+      "type": "file",
+      "size": 381,
+      "sha256": "b57b74bdaca319fe65ffe8ae9978d5d2b9940dea1013011839828b938865fa32"
+    },
+    {
+      "path": "ollamaUpdate@2x.png",
+      "type": "file",
+      "size": 648,
+      "sha256": "2384952f6170dc10ebfa0dea9cee0d15bc7ef77cf8f9380ece91bc8461a61150"
+    },
+    {
+      "path": "ollamaUpdateDark.png",
+      "type": "file",
+      "size": 412,
+      "sha256": "733942cd1e89dbd1ad93c506a75f2e6429fb9b91eb39dd81f783019cf4108663"
+    },
+    {
+      "path": "ollamaUpdateDark@2x.png",
+      "type": "file",
+      "size": 771,
+      "sha256": "9774a0e1c82103e8327dbf966e8df11384275477c374692a1eec94b955c67ddf"
+    }
+  ]
+}
