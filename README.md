@@ -1,77 +1,129 @@
-# A RAG-Enabled Small Language Model for a Fully Local, Privacy-First Cognitive Workspace
+# NOVA — A Private, Local AI Desktop Assistant
 
-## Problem Statement
+NOVA is a local AI-powered desktop workspace designed to help users work with AI while keeping their data on their own computers.
 
-Nova is a privacy focused desktop workspace featuring an AI assistant. It focuses primarily on running on the users machine, using a small language model, and avoiding the use of cloud based AI services. This leaves the conversation history, document processing, memory, and computer automation in the domain of the user's machine.
+The main idea behind NOVA is simple: **your data should stay on your device, and your AI assistant should work without depending on cloud-based AI services.**
 
-The project has three end-to-end features:
+NOVA uses small language models that can run locally, along with tools for voice interaction, document understanding, memory and safe computer assistance.
 
-1. Local Voice Interaction: Using Whisper.cpp to convert speech to text, a local language model processes it, and then Piper TTS converts it back to audio for playback
+The project focuses on privacy, offline usage, performance and making AI useful on everyday computers without requiring expensive hardware.
 
-2. Local Retrieval Augmented Generation: Documents from the user are stored locally, and can be queried by the language model to generate responses without exposing the documents to a third party
+## What is NOVA?
 
-3. Safe Computer Control: The AI workspace can perform specific pre-defined tasks on the user's machine through a layered permissions and safety system, avoiding direct access from the language model to the operating system
+NOVA is being developed as a desktop AI assistant with three main features:
 
-A local memory system, security system, logging system, and flexible software architecture support these three core features.
-The implementation of multi-agent orchestration and productivity tools such as calendars and emails are features to be explored in future iterations of the software, and are not considered essential to the project's goals. This allows the project to remain focused on the development of a privacy focused workspace while still supporting the possibility of additional tools being added later.
-The ultimate aim is not to bundle existing AI features together, but rather to build and test a privacy focused local desktop agent within the constraints of CPU and memory performance.
+### 1. Local Voice Interaction
 
-## Team Members
+NOVA supports voice-based interaction using locally running speech models.
 
-- GADEKAR HARSHAL CHANDRAKANT (PRN: 2124UDSM2007) — Team Lead
-- AGWAN PRIYANKA KRUSHNA (PRN: 2124UDSF2010)
-- SHINDE SUMIT GORAKSHANATH (PRN: 2124UDSM2018)
-- PARJANE SIDDHANT VILAS (PRN: 2124UDSM2019)
+- Whisper.cpp converts spoken audio into text.
+- A local language model processes the user's request and generates a response.
+- Piper TTS converts the response into speech.
+- FFmpeg supports audio processing and format conversion.
 
-## Guide
+The voice pipeline is designed to work locally without sending audio to external AI services.
 
-Dr.S.Satynarayn
+### 2. Local Document Understanding (RAG)
 
-## Department
+NOVA includes a Retrieval-Augmented Generation (RAG) system that allows users to ask questions about their documents.
 
-Artificial Intelligence And Data Science
+- Users can upload PDF documents.
+- PyPDF extracts text from the documents.
+- Sentence Transformers converts text into vector embeddings.
+- ChromaDB stores document embeddings locally.
+- The retrieval system finds relevant document sections.
+- A local language model generates answers using the retrieved information.
 
-## Academic Year
+The goal is to provide useful, document-based answers while keeping personal files and document content on the user's machine.
 
-2026-2027
+### 3. Safe Computer Assistance
+
+NOVA is designed to perform selected tasks on the user's computer through a controlled permission system.
+
+Instead of allowing the language model to directly control the operating system, NOVA uses predefined actions and safety checks.
+
+This approach helps reduce the risk of unwanted or unsafe computer operations.
+
+## Other Supporting Features
+
+Along with the three main features, NOVA includes supporting systems:
+
+- **Local Memory:** Stores user-approved information and useful conversation context.
+- **Privacy and Security:** Keeps AI processing local and protects sensitive information.
+- **Logging:** Helps track application activity and identify problems.
+- **Modular Architecture:** Makes it easier to add or improve features.
+- **Local Model Management:** Supports running and managing different language models through Ollama.
+
+Multi-agent orchestration, email management and calendar integration are possible future improvements rather than core requirements of the current project.
 
 ## Technology Stack
 
-We have used a combination of open-source tools, frameworks and AI models to develop Nova. While selecting these technologies, our main focus was on local processing, user privacy and running the application with limited hardware resources.
+NOVA uses a combination of open-source tools and technologies.
 
 | Technology | Purpose |
-|------------|---------|
-| Python | Backend development and AI-related processing |
-| FastAPI | Creating backend APIs and connecting different modules |
-| React.js | Developing the user interface |
-| Vite | Frontend development and building |
-| JavaScript | Frontend logic and desktop application functionality |
-| Electron.js | Running Nova as a desktop application |
-| Ollama | Running and managing language models locally |
-| Phi-3 Mini and Gemma 4 | Generating responses, understanding user queries and structured actions |
-| Langauge Model Quantization (GGUF) | Reducing model size and memory requirements |
-| Sentence Transformers | Generating embeddings for document retrieval |
-| all-MiniLM-L6-v2 | Converting document text into vector embeddings |
-| ChromaDB | Storing and retrieving document embeddings locally |
-| PyPDF | Extracting text from PDF documents |
-| Whisper.cpp | Converting the user's speech into text |
-| Piper TTS | Converting generated text responses into speech |
-| FFmpeg | Audio processing and format conversion |
-| SQLite | Storing user-approved memories and other local information |
-| AES-256 Encryption | Protecting local user data through encrypted storage on macOS |
-| Pytest | Testing backend functionality |
-| Git and GitHub | Version control and team collaboration |
+|---|---|
+| Python 3.11 | Backend development and AI processing |
+| FastAPI | Backend APIs |
+| React.js | User interface |
+| Vite | Frontend development and build |
+| JavaScript | Frontend and desktop application logic |
+| Electron.js | Desktop application |
+| Ollama | Running language models locally |
+| Phi-3 Mini | Local language model |
+| Gemma 4 | Model evaluation and advanced instruction tasks |
+| GGUF / Quantization | Reducing model size and memory usage |
+| Sentence Transformers | Generating text embeddings |
+| all-MiniLM-L6-v2 | Document embedding model |
+| ChromaDB | Local vector database |
+| PyPDF | PDF text extraction |
+| Whisper.cpp | Speech-to-text |
+| Piper TTS | Text-to-speech |
+| FFmpeg | Audio processing |
+| SQLite | Local data and memory storage |
+| AES-256 | Data encryption |
+| Pytest | Backend testing |
+| Git and GitHub | Version control |
 | Visual Studio Code | Development and debugging |
 
-We are also working on testing smaller and more efficient language models so that Nova can run on computers with different RAM and storage capacities without requiring high-end hardware.
+The project also includes experiments with smaller language models to understand how well they perform on computers with limited RAM and CPU resources.
 
-## Steps to Run the Project
+## How NOVA Works
 
-The following steps are for running Nova in the development environment. Currently, the desktop application and offline packaging are mainly being developed and tested on macOS with Apple Silicon.
+The overall system follows a modular architecture.
 
-### 1. Prerequisites
+```text
+                 NOVA DESKTOP APPLICATION
+                          |
+                    Electron + React
+                          |
+                     FastAPI Backend
+                          |
+             +------------+------------+
+             |            |            |
+         Voice System   RAG System   Computer
+             |            |          Assistance
+         Whisper.cpp   PDF Reader       |
+             |            |       Permission
+         Local LLM     Embeddings       |
+             |            |       Safety Checks
+         Piper TTS     ChromaDB         |
+             |            |       Approved Actions
+             +------------+------------+
+                          |
+                    Local Memory
+                          |
+                  Privacy & Security
+```
 
-Make sure the following software is installed on your system:
+The different modules communicate through the backend, while local AI models handle the main language-processing tasks.
+
+## Running NOVA Locally
+
+The following instructions are for running the development version on macOS.
+
+### Prerequisites
+
+Install the following tools:
 
 - Python 3.11
 - Node.js and npm
@@ -79,34 +131,30 @@ Make sure the following software is installed on your system:
 - Ollama
 - Visual Studio Code (optional)
 
-A system with at least 16 GB RAM is recommended for running the current development version comfortably. Sufficient storage space is also required for downloading the language models and other dependencies.
+A computer with at least 16 GB RAM is recommended for the current development setup.
 
-### 2. Clone the Repository
-
-Clone the project repository from GitHub and open the project folder.
+### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd Nova-University
+git clone https://github.com/PriyankaAgwan30/NOVA.git
+cd NOVA
 ```
 
-Replace `<repository-url>` with the URL of this GitHub repository.
+### 2. Set Up the Python Environment
 
-### 3. Set Up the Python Environment
-
-Create a virtual environment to keep the project dependencies separate from other Python applications.
+Create a virtual environment:
 
 ```bash
 python3.11 -m venv .venv
 ```
 
-Activate the virtual environment on macOS or Linux:
+Activate it:
 
 ```bash
 source .venv/bin/activate
 ```
 
-Install the required backend dependencies:
+Install the backend dependencies:
 
 ```bash
 cd src/backend
@@ -114,26 +162,28 @@ pip install -r requirements.txt
 cd ../..
 ```
 
-### 4. Download the Language Models
+### 3. Set Up Ollama and Language Models
 
-Ollama is used to run the language models locally. Make sure the Ollama service is running before downloading the models.
+Install Ollama and make sure its local service is running.
+
+Download the required models:
 
 ```bash
 ollama pull phi3:mini
 ollama pull gemma4:latest
 ```
 
-To check whether the models are downloaded successfully:
+Check the installed models:
 
 ```bash
 ollama list
 ```
 
-Phi-3 Mini is currently used for general conversation and document-based question answering, while Gemma 4 is used for tasks that require more advanced instruction understanding and structured responses.
+The exact models used by each NOVA module depend on the current configuration. Check the project configuration if a different model is selected.
 
-### 5. Set Up the Frontend
+### 4. Set Up the Frontend
 
-Navigate to the frontend directory and install the required Node.js dependencies.
+Install the frontend dependencies and build the application:
 
 ```bash
 cd src/frontend
@@ -142,39 +192,137 @@ npm run build
 cd ../..
 ```
 
-### 6. Set Up the Desktop Application
+### 5. Set Up Electron
 
-Navigate to the Electron directory and install its dependencies.
+Install the desktop application dependencies:
 
 ```bash
 cd src/electron
 npm install
 ```
 
-Before launching the application, make sure the required local language models, embedding model, speech models and runtime files are available in their configured directories.
+Make sure the required local models, speech resources, embedding model and runtime files are available in their configured locations.
 
-### 7. Run Nova
+### 6. Start NOVA
 
-From the Electron directory, start the desktop application.
+From the Electron directory, run:
 
 ```bash
 npm start
 ```
 
-The desktop application manages the startup of the backend and the local AI runtime. Once the required services are ready, the Nova interface will open.
+Electron starts the desktop application and manages the local backend and AI runtime.
 
-Users can interact with the AI assistant, upload PDF documents, ask questions related to their documents, use voice interaction and access supported computer assistance features.
+Once the required services are ready, the NOVA interface should open.
 
-### 8. Offline Usage
+## Privacy and Offline Usage
 
-An internet connection is required during the initial development setup to download dependencies and AI models. Once the required resources are available locally, the main AI features are designed to work without an internet connection.
+Privacy is one of the main goals of NOVA.
 
-We are currently working on standalone installers that will include the required models, runtime and dependencies. This will allow users to install and use Nova without manually installing Python, Node.js or Ollama.
+The application is designed to process conversations, documents and voice interactions locally using installed models and services.
 
-We are also working on three different editions of Nova:
+Some important points:
 
-- Nova Lite - For computers with 8 GB RAM.
-- Nova Standard - For computers with 16 GB RAM.
-- Nova Pro - For computers with 32 GB RAM or more.
+- Conversations can be processed using local language models.
+- Document retrieval uses a local vector database.
+- Voice processing uses locally running speech tools.
+- Personal information can be stored locally.
+- The application is designed to avoid cloud-based AI processing.
 
-These editions are currently under development and will be tested according to their hardware requirements before public release.
+An internet connection is needed during the initial setup to download dependencies, models and other required resources.
+
+After everything is installed, the main local AI features are intended to work without an internet connection.
+
+Features that depend on external services, such as sending emails or synchronising online calendars, would still require internet access.
+
+## Hardware and Model Performance
+
+NOVA is being developed with different hardware capabilities in mind.
+
+Smaller models are useful for computers with limited memory, while larger models may provide better responses but require more resources.
+
+The current development work includes:
+
+- Testing language models with different parameter sizes.
+- Measuring response time on CPU-based systems.
+- Comparing answer quality.
+- Checking memory usage.
+- Testing document retrieval accuracy.
+- Improving performance on systems without dedicated GPUs.
+
+### Planned Editions
+
+| Edition | Target RAM | Focus |
+|---|---:|---|
+| NOVA Lite | 8 GB | Lightweight local assistance |
+| NOVA Standard | 16 GB | Everyday AI tasks |
+| NOVA Pro | 32 GB or more | More demanding local AI tasks |
+
+These are planned hardware targets and are still subject to testing and optimisation.
+
+## Current Development Focus
+
+NOVA is actively being developed and improved.
+
+Current areas of work include:
+
+- Improving RAG reliability and document retrieval accuracy.
+- Testing small language models.
+- Improving response speed.
+- Strengthening privacy and security.
+- Testing voice interaction.
+- Improving safe computer actions.
+- Testing offline operation.
+- Preparing standalone desktop packaging.
+
+The project is being developed step by step, with a focus on making each feature reliable before expanding the system.
+
+## Future Improvements
+
+Some features planned for future development include:
+
+- Better local memory and personalisation.
+- Improved multi-agent task coordination.
+- More advanced computer assistance.
+- Local email drafting and calendar management.
+- Improved model selection based on available hardware.
+- Standalone installers with bundled dependencies and models.
+- Better performance on low-resource computers.
+
+## Project Structure
+
+```text
+NOVA/
+│
+├── deployment/
+│   ├── config/
+│   ├── benchmarks/
+│   └── ...
+│
+├── docs/
+├── presentation/
+├── references/
+├── reports/
+├── screenshots/
+│
+├── src/
+│   ├── backend/
+│   ├── electron/
+│   └── frontend/
+│
+├── tests/
+├── .gitignore
+└── README.md
+```
+
+The repository is organised into separate areas for backend services, frontend development, desktop integration, deployment, testing and documentation.
+
+## Why I Am Building NOVA
+
+I wanted to explore whether a useful AI desktop assistant could run directly on a personal computer without depending on cloud AI platforms.
+
+NOVA is my attempt to bring together local language models, voice interaction, document understanding and controlled computer assistance in one desktop application.
+
+The focus is not just on making AI work, but also on understanding its performance, limitations, privacy requirements and behaviour on everyday hardware.
+
+**The goal is to build an AI workspace that is useful, private, practical and runs locally.**
