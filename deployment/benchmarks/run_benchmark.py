@@ -100,8 +100,8 @@ def generate(model, prompt, keep_alive="5m"):
         "options": {
             "temperature": 0,
             "seed": 42,
-            "num_ctx": 2048,
-            "num_predict": 256,
+            "num_ctx": 8192,
+            "num_predict": 1024,
         },
     })
 
@@ -197,9 +197,11 @@ def main():
                 (ROOT / "datasets/model_evaluation.json")
                 .read_bytes()
             ).hexdigest(),
-            "context": 2048,
+            "context": 8192,
+            "num_predict": 1024,
             "temperature": 0,
             "seed": 42,
+            "think": False,
             "models": selected,
             "test_count": len(tests),
         })

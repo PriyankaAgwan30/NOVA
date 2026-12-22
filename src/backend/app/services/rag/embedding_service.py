@@ -89,6 +89,7 @@ class EmbeddingService:
             add_special_tokens=True,
             truncation=False,
             return_attention_mask=False,
+            verbose=False,
         )
 
         return len(tokens["input_ids"])
